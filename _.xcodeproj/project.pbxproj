@@ -1,0 +1,831 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DD62E745E7C000B7361 /* WebRTC */; };
+		7B719DE52E747F0F000B7361 /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DE42E747F0F000B7361 /* Clerk */; };
+		7BDF153D2ECCE16C00C81E6F /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15392ECCE16C00C81E6F /* Clerk */; };
+		7BDF153E2ECCE16C00C81E6F /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15372ECCE16C00C81E6F /* WebRTC */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7B719DB92E745E58000B7361 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B719DA32E745E55000B7361 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7B719DAA2E745E55000B7361;
+			remoteInfo = tokenyPiatok;
+		};
+		7B719DC32E745E58000B7361 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B719DA32E745E55000B7361 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7B719DAA2E745E55000B7361;
+			remoteInfo = tokenyPiatok;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		7B719DAB2E745E55000B7361 /* tokenyPiatok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = tokenyPiatok.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7BDF15432ECCE16C00C81E6F /* tokenyPiatok copy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "tokenyPiatok copy.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7BDF15452ECCE16C00C81E6F /* tokenyPiatok copy-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "tokenyPiatok copy-Info.plist"; path = "/Users/danielknapek/Desktop/PT/tokenyPiatok/tokenyPiatok copy-Info.plist"; sourceTree = "<absolute>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7B719DE22E746F4F000B7361 /* Exceptions for "tokenyPiatok" folder in "tokenyPiatok" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7B719DAA2E745E55000B7361 /* tokenyPiatok */;
+		};
+		7BDF15442ECCE16C00C81E6F /* Exceptions for "tokenyPiatok" folder in "tokenyPiatok copy" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 7BDF15362ECCE16C00C81E6F /* tokenyPiatok copy */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+		62D0439B2F1BBD37005AD469 /* Exceptions for "tokenyPiatok" folder in "Copy Bundle Resources" phase from "tokenyPiatok" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = 7B719DA92E745E55000B7361 /* Resources */;
+			membershipExceptions = (
+				tokenyPiatok.entitlements,
+			);
+		};
+		62D0439C2F1BBD37005AD469 /* Exceptions for "tokenyPiatok" folder in "Copy Bundle Resources" phase from "tokenyPiatok copy" target */ = {
+			isa = PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet;
+			buildPhase = 7BDF153F2ECCE16C00C81E6F /* Resources */;
+			membershipExceptions = (
+				tokenyPiatok.entitlements,
+			);
+		};
+/* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7B719DAD2E745E55000B7361 /* tokenyPiatok */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B719DE22E746F4F000B7361 /* Exceptions for "tokenyPiatok" folder in "tokenyPiatok" target */,
+				62D0439B2F1BBD37005AD469 /* Exceptions for "tokenyPiatok" folder in "Copy Bundle Resources" phase from "tokenyPiatok" target */,
+				7BDF15442ECCE16C00C81E6F /* Exceptions for "tokenyPiatok" folder in "tokenyPiatok copy" target */,
+				62D0439C2F1BBD37005AD469 /* Exceptions for "tokenyPiatok" folder in "Copy Bundle Resources" phase from "tokenyPiatok copy" target */,
+			);
+			path = tokenyPiatok;
+			sourceTree = "<group>";
+		};
+		7B719DBB2E745E58000B7361 /* tokenyPiatokTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = tokenyPiatokTests;
+			sourceTree = "<group>";
+		};
+		7B719DC52E745E58000B7361 /* tokenyPiatokUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = tokenyPiatokUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7B719DA82E745E55000B7361 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B719DE52E747F0F000B7361 /* Clerk in Frameworks */,
+				7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DB52E745E58000B7361 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DBF2E745E58000B7361 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BDF153C2ECCE16C00C81E6F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7BDF153D2ECCE16C00C81E6F /* Clerk in Frameworks */,
+				7BDF153E2ECCE16C00C81E6F /* WebRTC in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7B719DA22E745E55000B7361 = {
+			isa = PBXGroup;
+			children = (
+				7B719DAD2E745E55000B7361 /* tokenyPiatok */,
+				7B719DBB2E745E58000B7361 /* tokenyPiatokTests */,
+				7B719DC52E745E58000B7361 /* tokenyPiatokUITests */,
+				7BDF15452ECCE16C00C81E6F /* tokenyPiatok copy-Info.plist */,
+				7B719DAC2E745E55000B7361 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7B719DAC2E745E55000B7361 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7B719DAB2E745E55000B7361 /* tokenyPiatok.app */,
+				7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */,
+				7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */,
+				7BDF15432ECCE16C00C81E6F /* tokenyPiatok copy.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7B719DAA2E745E55000B7361 /* tokenyPiatok */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B719DCC2E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatok" */;
+			buildPhases = (
+				7B719DA72E745E55000B7361 /* Sources */,
+				7B719DA82E745E55000B7361 /* Frameworks */,
+				7B719DA92E745E55000B7361 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7B719DAD2E745E55000B7361 /* tokenyPiatok */,
+			);
+			name = tokenyPiatok;
+			packageProductDependencies = (
+				7B719DD62E745E7C000B7361 /* WebRTC */,
+				7B719DE42E747F0F000B7361 /* Clerk */,
+			);
+			productName = tokenyPiatok;
+			productReference = 7B719DAB2E745E55000B7361 /* tokenyPiatok.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7B719DB72E745E58000B7361 /* tokenyPiatokTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B719DCF2E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatokTests" */;
+			buildPhases = (
+				7B719DB42E745E58000B7361 /* Sources */,
+				7B719DB52E745E58000B7361 /* Frameworks */,
+				7B719DB62E745E58000B7361 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B719DBA2E745E58000B7361 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7B719DBB2E745E58000B7361 /* tokenyPiatokTests */,
+			);
+			name = tokenyPiatokTests;
+			packageProductDependencies = (
+			);
+			productName = tokenyPiatokTests;
+			productReference = 7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7B719DC12E745E58000B7361 /* tokenyPiatokUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B719DD22E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatokUITests" */;
+			buildPhases = (
+				7B719DBE2E745E58000B7361 /* Sources */,
+				7B719DBF2E745E58000B7361 /* Frameworks */,
+				7B719DC02E745E58000B7361 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B719DC42E745E58000B7361 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7B719DC52E745E58000B7361 /* tokenyPiatokUITests */,
+			);
+			name = tokenyPiatokUITests;
+			packageProductDependencies = (
+			);
+			productName = tokenyPiatokUITests;
+			productReference = 7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		7BDF15362ECCE16C00C81E6F /* tokenyPiatok copy */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7BDF15402ECCE16C00C81E6F /* Build configuration list for PBXNativeTarget "tokenyPiatok copy" */;
+			buildPhases = (
+				7BDF153B2ECCE16C00C81E6F /* Sources */,
+				7BDF153C2ECCE16C00C81E6F /* Frameworks */,
+				7BDF153F2ECCE16C00C81E6F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7B719DAD2E745E55000B7361 /* tokenyPiatok */,
+			);
+			name = "tokenyPiatok copy";
+			packageProductDependencies = (
+				7BDF15372ECCE16C00C81E6F /* WebRTC */,
+				7BDF15392ECCE16C00C81E6F /* Clerk */,
+			);
+			productName = tokenyPiatok;
+			productReference = 7BDF15432ECCE16C00C81E6F /* tokenyPiatok copy.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7B719DA32E745E55000B7361 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1640;
+				LastUpgradeCheck = 1640;
+				TargetAttributes = {
+					7B719DAA2E745E55000B7361 = {
+						CreatedOnToolsVersion = 16.4;
+					};
+					7B719DB72E745E58000B7361 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 7B719DAA2E745E55000B7361;
+					};
+					7B719DC12E745E58000B7361 = {
+						CreatedOnToolsVersion = 16.4;
+						TestTargetID = 7B719DAA2E745E55000B7361;
+					};
+				};
+			};
+			buildConfigurationList = 7B719DA62E745E55000B7361 /* Build configuration list for PBXProject "_" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 7B719DA22E745E55000B7361;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7B719DD52E745E7C000B7361 /* XCRemoteSwiftPackageReference "WebRTC" */,
+				7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7B719DAC2E745E55000B7361 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7B719DAA2E745E55000B7361 /* tokenyPiatok */,
+				7B719DB72E745E58000B7361 /* tokenyPiatokTests */,
+				7B719DC12E745E58000B7361 /* tokenyPiatokUITests */,
+				7BDF15362ECCE16C00C81E6F /* tokenyPiatok copy */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7B719DA92E745E55000B7361 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DB62E745E58000B7361 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DC02E745E58000B7361 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BDF153F2ECCE16C00C81E6F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7B719DA72E745E55000B7361 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DB42E745E58000B7361 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B719DBE2E745E58000B7361 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7BDF153B2ECCE16C00C81E6F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7B719DBA2E745E58000B7361 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7B719DAA2E745E55000B7361 /* tokenyPiatok */;
+			targetProxy = 7B719DB92E745E58000B7361 /* PBXContainerItemProxy */;
+		};
+		7B719DC42E745E58000B7361 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7B719DAA2E745E55000B7361 /* tokenyPiatok */;
+			targetProxy = 7B719DC32E745E58000B7361 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7B719DCA2E745E58000B7361 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7B719DCB2E745E58000B7361 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7B719DCD2E745E58000B7361 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = tokenyPiatok/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "dev-profil";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7B719DCE2E745E58000B7361 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = tokenyPiatok/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok1;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = TokenyProfil1;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7B719DD02E745E58000B7361 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = piatok.tokenyPiatokTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/tokenyPiatok.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tokenyPiatok";
+			};
+			name = Debug;
+		};
+		7B719DD12E745E58000B7361 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = piatok.tokenyPiatokTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/tokenyPiatok.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/tokenyPiatok";
+			};
+			name = Release;
+		};
+		7B719DD32E745E58000B7361 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = piatok.tokenyPiatokUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = tokenyPiatok;
+			};
+			name = Debug;
+		};
+		7B719DD42E745E58000B7361 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4WG6M84T62;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = piatok.tokenyPiatokUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = tokenyPiatok;
+			};
+			name = Release;
+		};
+		7BDF15412ECCE16C00C81E6F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "tokenyPiatok copy-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = devprofil2;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7BDF15422ECCE16C00C81E6F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "tokenyPiatok copy-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
+				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = devprofil2;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7B719DA62E745E55000B7361 /* Build configuration list for PBXProject "_" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B719DCA2E745E58000B7361 /* Debug */,
+				7B719DCB2E745E58000B7361 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B719DCC2E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatok" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B719DCD2E745E58000B7361 /* Debug */,
+				7B719DCE2E745E58000B7361 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B719DCF2E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatokTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B719DD02E745E58000B7361 /* Debug */,
+				7B719DD12E745E58000B7361 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B719DD22E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatokUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B719DD32E745E58000B7361 /* Debug */,
+				7B719DD42E745E58000B7361 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7BDF15402ECCE16C00C81E6F /* Build configuration list for PBXNativeTarget "tokenyPiatok copy" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7BDF15412ECCE16C00C81E6F /* Debug */,
+				7BDF15422ECCE16C00C81E6F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7B719DD52E745E7C000B7361 /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 140.0.0;
+			};
+		};
+		7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/clerk/clerk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.67.0;
+			};
+		};
+		7BDF15382ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 140.0.0;
+			};
+		};
+		7BDF153A2ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/clerk/clerk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.67.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7B719DD62E745E7C000B7361 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B719DD52E745E7C000B7361 /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
+		7B719DE42E747F0F000B7361 /* Clerk */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = Clerk;
+		};
+		7BDF15372ECCE16C00C81E6F /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7BDF15382ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
+		};
+		7BDF15392ECCE16C00C81E6F /* Clerk */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7BDF153A2ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "clerk-ios" */;
+			productName = Clerk;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 7B719DA32E745E55000B7361 /* Project object */;
+}
