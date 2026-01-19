@@ -24,7 +24,7 @@ struct CallScreen: View {
             WaveBackground(accent: accent).ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Top centered status pill
+                // Top centered status pil
                 GlassPill {
                     HStack(spacing: 8) {
                         Circle()
