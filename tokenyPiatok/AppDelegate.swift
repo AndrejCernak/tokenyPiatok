@@ -11,9 +11,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         
         print("🚀 AppDelegate didFinishLaunchingWithOptions")
-        
+
+        // Must be set up before CallKit can deliver any answer action
+        CallCoordinator.shared.setup()
+
         requestMicrophonePermission()
-        
+
         // Registrácia VoIP push
         PushRegistryManager.shared.start()
         
