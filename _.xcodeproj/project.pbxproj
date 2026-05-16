@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6279E5F02F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */; };
+		6279E5F12F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */; };
 		7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DD62E745E7C000B7361 /* WebRTC */; };
 		7B719DE52E747F0F000B7361 /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DE42E747F0F000B7361 /* Clerk */; };
 		7BDF153D2ECCE16C00C81E6F /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15392ECCE16C00C81E6F /* Clerk */; };
@@ -31,6 +33,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlovakClerkLocalizationProvider.swift; sourceTree = "<group>"; };
 		7B719DAB2E745E55000B7361 /* tokenyPiatok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = tokenyPiatok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -140,6 +143,7 @@
 				7B719DC52E745E58000B7361 /* tokenyPiatokUITests */,
 				7BDF15452ECCE16C00C81E6F /* tokenyPiatok copy-Info.plist */,
 				7B719DAC2E745E55000B7361 /* Products */,
+				6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -336,6 +340,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6279E5F02F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -357,6 +362,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6279E5F12F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -505,7 +511,7 @@
 				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
 				ENABLE_PREVIEWS = YES;
@@ -514,6 +520,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -523,7 +530,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.3;
+				MARKETING_VERSION = 2.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -543,7 +550,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
 				ENABLE_PREVIEWS = YES;
@@ -552,6 +559,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -561,7 +569,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.3;
+				MARKETING_VERSION = 2.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok1;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -661,6 +669,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -699,6 +708,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

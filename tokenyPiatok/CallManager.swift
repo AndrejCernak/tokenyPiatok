@@ -1,7 +1,7 @@
 import Foundation
 import CallKit
 import AVFoundation
-
+import WebRTC
 // 🔔 Notifikácia pre WebRTCManager – reaguje na mute v CallKit UI
 extension Notification.Name {
     static let systemMuteChanged = Notification.Name("systemMuteChanged")
@@ -13,13 +13,20 @@ final class CallManager: NSObject, ObservableObject {
     private let callController = CXCallController()
     private let provider: CXProvider
     private let signaling = SignalingClient.shared
+    
+    // ✅ Track desired speaker state (odraz reality, nie intent)
+    private var desiredSpeakerState: Bool = false
 
+    var isSpeakerEnabled: Bool {
+        AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
+    }
 
     // Callbacks pre SwiftUI views
     var onSendHangup: (() -> Void)?
     var onAnswer: (() -> Void)?
     var onEnd: (() -> Void)?
     var onAudioActivated: (() -> Void)?
+    var onAudioRouteChanged: ((Bool) -> Void)?
 
     private override init() {
         let cfg = CXProviderConfiguration(localizedName: "TokenyPiatok")
@@ -31,8 +38,86 @@ final class CallManager: NSObject, ObservableObject {
         provider = CXProvider(configuration: cfg)
         super.init()
         provider.setDelegate(self, queue: nil)
+        
+        // Sleduj zmeny audio routy (pasívne — len pozorujeme, nezasahujeme)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAudioRouteChange),
+            name: AVAudioSession.routeChangeNotification,
+            object: nil
+        )
 
         print("📞 [CallManager] Initialized")
+    }
+    
+    // MARK: - Audio Route Observer (pasívny)
+    @objc private func handleAudioRouteChange(_ notification: Notification) {
+        let session = AVAudioSession.sharedInstance()
+        let currentRoute = session.currentRoute
+        
+        guard let userInfo = notification.userInfo,
+              let reasonValue = userInfo[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: reasonValue) else {
+            print("🔊 [CallManager] Route change - no reason info")
+            return
+        }
+        
+        let isSpeakerActive = currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
+        
+        print("🔊 [CallManager] ========== ROUTE CHANGE ==========")
+        print("🔊   Reason: \(reason.rawValue) (\(reasonDescription(reason)))")
+        print("🔊   Output: \(currentRoute.outputs.first?.portType.rawValue ?? "?") - \(currentRoute.outputs.first?.portName ?? "?")")
+        print("🔊   Speaker: \(isSpeakerActive ? "ON" : "OFF")")
+        print("🔊 ===============================================")
+        
+        // ✅ desiredSpeakerState = odraz reality, nie intent ktorý presadzujeme
+        desiredSpeakerState = isSpeakerActive
+        
+        DispatchQueue.main.async { [weak self] in
+            self?.onAudioRouteChanged?(isSpeakerActive)
+        }
+    }
+    
+    // Helper pre debug
+    private func reasonDescription(_ reason: AVAudioSession.RouteChangeReason) -> String {
+        switch reason {
+        case .unknown: return "Unknown"
+        case .newDeviceAvailable: return "New Device"
+        case .oldDeviceUnavailable: return "Device Removed"
+        case .categoryChange: return "Category Change"
+        case .override: return "Override"
+        case .wakeFromSleep: return "Wake"
+        case .noSuitableRouteForCategory: return "No Route"
+        case .routeConfigurationChange: return "Config Change"
+        @unknown default: return "Other (\(reason.rawValue))"
+        }
+    }
+
+    // MARK: - Speaker Control (volané z custom CallScreen UI)
+    func setSpeakerEnabled(_ enabled: Bool) {
+        let session = AVAudioSession.sharedInstance()
+        
+        print("🔊 [CallManager] ========== SET SPEAKER ==========")
+        print("🔊   Requested: \(enabled ? "ON" : "OFF")")
+        
+        do {
+            if enabled {
+                try session.overrideOutputAudioPort(.speaker)
+                print("🔊 [CallManager] ✅ Speaker ENABLED")
+            } else {
+                try session.overrideOutputAudioPort(.none)
+                print("🔊 [CallManager] ✅ Speaker DISABLED (earpiece)")
+            }
+            
+            desiredSpeakerState = enabled
+            
+            let newRoute = session.currentRoute.outputs.first?.portType.rawValue ?? "Unknown"
+            print("🔊   Result: \(newRoute)")
+            print("🔊 =========================================")
+            
+        } catch {
+            print("❌ [CallManager] Failed to set speaker: \(error)")
+        }
     }
 
     // MARK: - Incoming
@@ -82,13 +167,12 @@ final class CallManager: NSObject, ObservableObject {
         print("📞 [CallManager] Ending call (uuid=\(uuid))")
         request(CXTransaction(action: CXEndCallAction(call: uuid)))
     }
+    
     // MARK: - Remote end (to force close CallKit UI)
     func reportCallEnded(uuid: UUID, reason: CXCallEndedReason = .remoteEnded) {
         print("📴 [CallManager] reportCallEnded (uuid=\(uuid))")
         provider.reportCall(with: uuid, endedAt: Date(), reason: reason)
     }
-
-
 
     // MARK: - Helpers
     private func request(_ tx: CXTransaction) {
@@ -106,28 +190,15 @@ final class CallManager: NSObject, ObservableObject {
         let session = AVAudioSession.sharedInstance()
         do {
             try session.setCategory(.playAndRecord,
-                                    mode: .default,
-                                    options: [.allowBluetooth, .allowBluetoothA2DP, .duckOthers])
-            try session.setActive(false)
-            print("🎧 [CallManager] AudioSession ready for CallKit (inactive, waiting for activation)")
+                                    mode: .voiceChat,
+                                    options: [.allowBluetooth, .allowBluetoothA2DP])
+            print("🎧 [CallManager] AudioSession pre-configured for CallKit")
         } catch {
             print("❌ [CallManager] configureAudioSessionBeforeCall error: \(error.localizedDescription)")
         }
     }
 
-    private func configureAudioSession() {
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(.playAndRecord,
-                                    mode: .voiceChat,
-                                    options: [.allowBluetooth, .allowBluetoothA2DP, .defaultToSpeaker])
-            try session.setPreferredSampleRate(48000)
-            try session.setPreferredIOBufferDuration(0.01)
-            print("🎚️ [CallManager] AudioSession configured for CallKit")
-        } catch {
-            print("❌ [CallManager] configureAudioSession error: \(error.localizedDescription)")
-        }
-    }
+
 
     private func logAudioSessionState(prefix: String) {
         let s = AVAudioSession.sharedInstance()
@@ -156,24 +227,29 @@ extension CallManager: CXProviderDelegate {
     }
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
-        print("🛑 [CallManager] perform EndCallAction → hangup")
+        print("🛑 [CallManager] ===== perform EndCallAction =====")
 
-        // 🔥 Odošleme hangup na signaling server
+        // 🔥 CRITICAL FIX: Odošleme hangup na signaling server PRED volaním callbacks
+        print("📤 [CallManager] Sending hangup via notifyLocalHangup...")
         signaling.notifyLocalHangup()
+        print("✅ [CallManager] Hangup signal sent")
 
-        onEnd?()
-        onSendHangup?()
+        // 🔥 CRITICAL FIX: Malé oneskorenie pred volaním onEnd, aby sa stihla odoslať správa
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            print("🔄 [CallManager] Calling onEnd callback after delay")
+            self?.onEnd?()
+            self?.onSendHangup?()
+            print("✅ [CallManager] ===== EndCallAction complete =====")
+        }
 
         action.fulfill()
     }
 
-
-    // 🔇 CallKit MUTE handler — úplne fixnutý
+    // 🔇 CallKit MUTE handler
     func provider(_ provider: CXProvider, perform action: CXSetMutedCallAction) {
         let isMuted = action.isMuted
         print("🎙️ [CallManager] CallKit mute toggled → \(isMuted ? "MUTED" : "UNMUTED")")
 
-        // 🔁 Odošli event do WebRTCManageru — reaguje len raz
         DispatchQueue.main.async {
             NotificationCenter.default.post(
                 name: .systemMuteChanged,
@@ -187,18 +263,42 @@ extension CallManager: CXProviderDelegate {
 
     func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         print("🔊 [CallManager] Audio session ACTIVATED by CallKit")
-        configureAudioSession()
+
+        // Nastaviť WebRTC config (kategória, mode, sample rate), ALE bez aktivácie
+        // audio enginu — to spravíme až pri ICE connected, aby ringback mohol hrať
+        RTCDispatcher.dispatchAsync(on: .typeAudioSession) {
+            let rtcSession = RTCAudioSession.sharedInstance()
+            rtcSession.lockForConfiguration()
+
+            let config = RTCAudioSessionConfiguration.webRTC()
+            config.categoryOptions = [
+                .allowBluetoothA2DP,
+                .duckOthers,
+                .allowBluetooth
+            ]
+
+            try? rtcSession.setConfiguration(config)
+            rtcSession.audioSessionDidActivate(audioSession)
+            // 🔥 ZMENA: NEZAPÍNAME isAudioEnabled tu!
+            // Zapne sa v WebRTCManager keď ICE = connected
+            rtcSession.unlockForConfiguration()
+        }
+
         logAudioSessionState(prefix: "After activation")
         onAudioActivated?()
     }
 
     func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
         print("🔇 [CallManager] Audio session DEACTIVATED by CallKit")
-        logAudioSessionState(prefix: "After deactivation")
-
-        // 🔥 Kritické → ak používateľ odmietne hovor swipom alebo systém ukončí hovor
-        print("🛑 [CallManager] didDeactivate → sending hangup to signaling server")
+        
+        RTCDispatcher.dispatchAsync(on: .typeAudioSession) {
+            let rtcSession = RTCAudioSession.sharedInstance()
+            rtcSession.lockForConfiguration()
+            rtcSession.isAudioEnabled = false
+            rtcSession.audioSessionDidDeactivate(audioSession)
+            rtcSession.unlockForConfiguration()
+        }
+        
+        desiredSpeakerState = false
     }
-
 }
-

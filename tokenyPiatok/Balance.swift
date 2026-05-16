@@ -72,7 +72,7 @@ struct BalanceView: View {
 
     private var statusPill: some View {
         let hasMinutes = viewModel.totalMinutes > 0
-        return Text(hasMinutes ? "ACTIVE" : "0 min")
+        return Text(hasMinutes ? "AKTÍVNE" : "0 min")
             .font(.caption.weight(.semibold))
             .padding(.vertical, 6)
             .padding(.horizontal, 10)
@@ -153,7 +153,8 @@ struct BalanceView: View {
                     .font(.subheadline.weight(.semibold))
 
                 if let year = token.issuedYear, year > 0 {
-                    Text("Vydaný: \(year)")
+                    let yearString = String(year).replacingOccurrences(of: " ", with: "")
+                    Text("Vydaný: \(yearString)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -165,7 +166,7 @@ struct BalanceView: View {
                 Text("\(token.minutesRemaining) min")
                     .font(.subheadline.weight(.semibold))
 
-                Text(token.status.uppercased())
+                Text(localizedStatus(for: token.status).uppercased())
                     .font(.caption2.weight(.semibold))
                     .padding(.vertical, 4)
                     .padding(.horizontal, 8)
@@ -190,6 +191,19 @@ struct BalanceView: View {
         case "listed": return "tag.fill"
         case "spent": return "minus.circle.fill"
         default: return "questionmark.circle.fill"
+        }
+    }
+    
+    private func localizedStatus(for status: String) -> String {
+        switch status.lowercased() {
+        case "active":
+            return "aktívny"
+        case "listed":
+            return "uvedený"
+        case "spent":
+            return "minutý"
+        default:
+            return status
         }
     }
 }

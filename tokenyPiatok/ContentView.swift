@@ -65,11 +65,6 @@ struct ContentView: View {
             return
         }
         
-        if let user = clerk.user, isAdmin(user) {
-            print("ℹ️ syncUser: admin – preskakujem auth.sync_user")
-            return
-        }
-        
         do {
             let tokenResource = try await session.getToken()
             guard let jwt = tokenResource?.jwt else { return }
@@ -140,3 +135,4 @@ struct ContentView: View {
         }
     }
 }
+
