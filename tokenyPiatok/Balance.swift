@@ -1,5 +1,4 @@
 import SwiftUI
-import Clerk
 
 struct BalanceView: View {
     @StateObject private var viewModel = BalanceViewModel()
@@ -30,8 +29,8 @@ struct BalanceView: View {
         )
         .onAppear {
             Task {
-                if let user = Clerk.shared.user {
-                    await viewModel.fetchBalance(userId: user.id)
+                if let user = AuthManager.shared.currentUser {
+                    await viewModel.fetchBalance(userId: user.email)
                     UserDefaults.standard.set(viewModel.totalMinutes, forKey: "totalMinutes") // ✅ pre ClientView
                 }
             }

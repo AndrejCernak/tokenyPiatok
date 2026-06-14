@@ -1,5 +1,4 @@
 import UIKit
-import Clerk
 import PushKit
 import AVFoundation
 import UserNotifications
@@ -10,13 +9,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        DebugLog.shared.start()    // 🔥 PRVÁ vec, ešte pred print()
-
         print("🚀 AppDelegate didFinishLaunchingWithOptions")
 
-        // 🔥 SYNCHRÓNNE — musí dobehnúť pred didReceiveIncomingPushWith,
-        // inak na odomknutom mobile user stihne kliknúť Accept skôr,
-        // než sú nastavené CallKit callbacks
         MainActor.assumeIsolated {
             CallController.shared.bootstrapFromPersistedIfNeeded()
         }
@@ -28,13 +22,61 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         PushRegistryManager.shared.start()
 
         Task { @MainActor in
-            if Clerk.shared.user != nil {
+            if AuthManager.shared.isLoggedIn {
                 await retryRegisterStoredTokens()
             }
         }
 
         return true
     }
+
+    func applicationDidBecomeActive(_ application: UIApplication) {
+        Task { @MainActor in
+            await checkNotificationPermission()
+        }
+    }
+
+    // MARK: - Notification Permission
+
+    private func checkNotificationPermission() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+
+        switch settings.authorizationStatus {
+        case .notDetermined:
+            let granted = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+            if granted != true {
+                await MainActor.run { showNotificationRequiredAlert() }
+            }
+        case .denied:
+            await MainActor.run { showNotificationRequiredAlert() }
+        case .authorized, .provisional, .ephemeral:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    @MainActor
+    private func showNotificationRequiredAlert() {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let vc = scene.windows.first?.rootViewController else { return }
+
+        guard !(vc.presentedViewController is UIAlertController) else { return }
+
+        let alert = UIAlertController(
+            title: "Vyžadujú sa upozornenia",
+            message: "Táto aplikácia vyžaduje povolenie upozornení pre správne fungovanie. Prosím povoľ ich v Nastaveniach.",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "Otvoriť Nastavenia", style: .default) { _ in
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+        })
+        vc.present(alert, animated: true)
+    }
+
+    // MARK: - Remote Notifications
 
     private func setupRemoteNotifications(_ application: UIApplication) {
         let center = UNUserNotificationCenter.current()
@@ -56,7 +98,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         UserDefaults.standard.set(token, forKey: "lastApnsToken")
 
         Task { @MainActor in
-            if Clerk.shared.user != nil {
+            if AuthManager.shared.isLoggedIn {
                 await registerDevice(apnsToken: token)
             }
         }
@@ -69,7 +111,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         print("🔔 [AppDelegate] Notification clicked - Payload: \(userInfo)")
 
         var senderId: String? = nil
-        if let id = userInfo["clerk_id_from"] as? String {
+        if let id = userInfo["email_from"] as? String {
             senderId = id
         } else if let id = userInfo["sender_id"] as? String {
             senderId = id
@@ -92,6 +134,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         completionHandler()
     }
 
+    // MARK: - Microphone
+
     private func requestMicrophonePermission() {
         if #available(iOS 17.0, *) {
             AVAudioApplication.requestRecordPermission { granted in
@@ -104,6 +148,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         }
     }
 
+    // MARK: - Device Registration
+
     private func retryRegisterStoredTokens() async {
         let voipToken = UserDefaults.standard.string(forKey: "lastVoipToken")
         let apnsToken = UserDefaults.standard.string(forKey: "lastApnsToken")
@@ -113,20 +159,14 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         }
     }
 
+    @MainActor
     private func registerDevice(voipToken: String? = nil, apnsToken: String? = nil) async {
-        guard let session = Clerk.shared.session else { return }
-
         let finalVoip = voipToken ?? UserDefaults.standard.string(forKey: "lastVoipToken")
         let finalApns = apnsToken ?? UserDefaults.standard.string(forKey: "lastApnsToken")
 
-        guard let tokenResource = try? await session.getToken() else { return }
+        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device"),
+              var request = AuthManager.shared.authorizedRequest(url: url, method: "POST") else { return }
 
-        let jwt = tokenResource.jwt
-        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device") else { return }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         var body: [String: Any] = [:]

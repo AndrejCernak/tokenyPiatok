@@ -1,5 +1,4 @@
 import Foundation
-import Clerk
 
 // MARK: - Token Model (opravený)
 struct Token: Identifiable, Decodable {
@@ -38,25 +37,16 @@ final class BalanceViewModel: ObservableObject {
         defer { isLoading = false }
 
         do {
-            guard let session = Clerk.shared.session else {
-                errorMessage = "❌ No Clerk session"
-                return
-            }
-
-            let token = try await session.getToken()
-            guard let jwt = token?.jwt else {
-                errorMessage = "❌ Missing JWT"
-                return
-            }
-
-            guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.user.balance?userId=\(userId)") else {
+            let encodedUserId = userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId
+            guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.user.balance?userId=\(encodedUserId)") else {
                 errorMessage = "❌ Invalid URL"
                 return
             }
 
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
+            guard let req = AuthManager.shared.authorizedRequest(url: url) else {
+                errorMessage = "❌ No session"
+                return
+            }
 
             let (data, _) = try await URLSession.shared.data(for: req)
 

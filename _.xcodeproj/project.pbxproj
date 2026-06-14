@@ -7,11 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		6279E5F02F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */; };
-		6279E5F12F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */; };
 		7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DD62E745E7C000B7361 /* WebRTC */; };
-		7B719DE52E747F0F000B7361 /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DE42E747F0F000B7361 /* Clerk */; };
-		7BDF153D2ECCE16C00C81E6F /* Clerk in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15392ECCE16C00C81E6F /* Clerk */; };
 		7BDF153E2ECCE16C00C81E6F /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15372ECCE16C00C81E6F /* WebRTC */; };
 /* End PBXBuildFile section */
 
@@ -33,7 +29,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlovakClerkLocalizationProvider.swift; sourceTree = "<group>"; };
 		7B719DAB2E745E55000B7361 /* tokenyPiatok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = tokenyPiatok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -104,7 +99,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7B719DE52E747F0F000B7361 /* Clerk in Frameworks */,
 				7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -127,7 +121,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7BDF153D2ECCE16C00C81E6F /* Clerk in Frameworks */,
 				7BDF153E2ECCE16C00C81E6F /* WebRTC in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -143,7 +136,6 @@
 				7B719DC52E745E58000B7361 /* tokenyPiatokUITests */,
 				7BDF15452ECCE16C00C81E6F /* tokenyPiatok copy-Info.plist */,
 				7B719DAC2E745E55000B7361 /* Products */,
-				6279E5EF2F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -179,7 +171,6 @@
 			name = tokenyPiatok;
 			packageProductDependencies = (
 				7B719DD62E745E7C000B7361 /* WebRTC */,
-				7B719DE42E747F0F000B7361 /* Clerk */,
 			);
 			productName = tokenyPiatok;
 			productReference = 7B719DAB2E745E55000B7361 /* tokenyPiatok.app */;
@@ -249,7 +240,6 @@
 			name = "tokenyPiatok copy";
 			packageProductDependencies = (
 				7BDF15372ECCE16C00C81E6F /* WebRTC */,
-				7BDF15392ECCE16C00C81E6F /* Clerk */,
 			);
 			productName = tokenyPiatok;
 			productReference = 7BDF15432ECCE16C00C81E6F /* tokenyPiatok copy.app */;
@@ -289,7 +279,6 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				7B719DD52E745E7C000B7361 /* XCRemoteSwiftPackageReference "WebRTC" */,
-				7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7B719DAC2E745E55000B7361 /* Products */;
@@ -340,7 +329,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6279E5F02F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -362,7 +350,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6279E5F12F6A94F9005CC080 /* SlovakClerkLocalizationProvider.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -530,7 +517,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -569,7 +556,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.8;
+				MARKETING_VERSION = 2.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok1;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -679,7 +666,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -718,7 +705,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -788,28 +775,12 @@
 				minimumVersion = 140.0.0;
 			};
 		};
-		7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/clerk/clerk-ios";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.67.0;
-			};
-		};
 		7BDF15382ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "WebRTC" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/stasel/WebRTC.git";
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 140.0.0;
-			};
-		};
-		7BDF153A2ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "clerk-ios" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/clerk/clerk-ios";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.67.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -820,20 +791,10 @@
 			package = 7B719DD52E745E7C000B7361 /* XCRemoteSwiftPackageReference "WebRTC" */;
 			productName = WebRTC;
 		};
-		7B719DE42E747F0F000B7361 /* Clerk */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 7B719DE32E747F0F000B7361 /* XCRemoteSwiftPackageReference "clerk-ios" */;
-			productName = Clerk;
-		};
 		7BDF15372ECCE16C00C81E6F /* WebRTC */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7BDF15382ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "WebRTC" */;
 			productName = WebRTC;
-		};
-		7BDF15392ECCE16C00C81E6F /* Clerk */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 7BDF153A2ECCE16C00C81E6F /* XCRemoteSwiftPackageReference "clerk-ios" */;
-			productName = Clerk;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

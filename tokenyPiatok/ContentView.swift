@@ -1,138 +1,122 @@
 import SwiftUI
-import Clerk
 
 struct ContentView: View {
-    @Environment(\.clerk) private var clerk
-    @State private var authIsPresented = false
-    
+    @EnvironmentObject private var auth: AuthManager
+    @State private var forceUpdateRequired = false
+
     private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
-    
+
     var body: some View {
-        VStack {
-            if let user = clerk.user {
+        ZStack {
+            if let user = auth.currentUser {
                 // PRIHLÁSENÝ → ZOBRAZ APP
-                if isAdmin(user) {
-                    AdminView(user: user)
-                } else {
-                    ClientView(user: user)
+                Group {
+                    if user.isAdvisor {
+                        AdminView(user: user)
+                    } else {
+                        ClientView(user: user)
+                    }
                 }
-                
+                .blur(radius: forceUpdateRequired ? 20 : 0)
+                .disabled(forceUpdateRequired)
+
+                if forceUpdateRequired {
+                    ForceUpdateView()
+                }
             } else {
-                // NEPRIHLÁSENÝ → nič nezobrazujeme
-                Color.clear
+                // NEPRIHLÁSENÝ → login obrazovka
+                LoginView()
             }
         }
         .onAppear {
-            // otvor AuthView okamžite pri štarte
-            if clerk.user == nil {
-                authIsPresented = true
-            }
+            Task { await checkForceUpdate() }
         }
-        .onChange(of: clerk.user?.id) { _, newUserId in
-            // keď sa user prihlási → zavri sheet
-            if newUserId != nil {
-                authIsPresented = false
+        .onChange(of: auth.currentUser) { _, newUser in
+            if let user = newUser {
+                CallController.shared.bootstrap(
+                    userId: user.email,
+                    userName: user.fullName
+                )
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("authUserReady"),
+                    object: nil
+                )
                 Task {
-                    await syncUser()
                     await retryVoipAndApnsTokens()
                 }
-            } else {
-                // keď sa user odhlási → znova otvor login sheet
-                authIsPresented = true
             }
         }
-        .sheet(isPresented: $authIsPresented) {
-            AuthView()
-                .interactiveDismissDisabled()     // ❗ zakáže potiahnutie dole
-        }
     }
-    
-    // MARK: - Helper: je admin?
-    private func isAdmin(_ user: User) -> Bool {
-        if let metadata = user.publicMetadata,
-           let roleValue = metadata["role"],
-           case let .string(role) = roleValue {
-            print("🔍 User role from Clerk:", role)
-            return role == "admin"
-        }
-        return false
-    }
-    
-    // MARK: - SYNC USER (Clerk → Frappe)
-    private func syncUser() async {
-        guard let session = Clerk.shared.session else {
-            print("❌ syncUser: Clerk session is nil")
+
+    // MARK: - Force Update Check
+
+    private func checkForceUpdate() async {
+        guard let url = URL(string: "\(apiBase).version.get_min_version") else {
+            print("❌ checkForceUpdate: Invalid URL")
             return
         }
-        
-        do {
-            let tokenResource = try await session.getToken()
-            guard let jwt = tokenResource?.jwt else { return }
-            
-            guard let url = URL(string: "\(apiBase).auth.sync_user") else { return }
-            
-            var request = URLRequest(url: url)
-            request.httpMethod = "POST"
-            request.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
-            
-            let (data, response) = try await URLSession.shared.data(for: request)
-            
-            if let http = response as? HTTPURLResponse {
-                print("✅ sync_user status:", http.statusCode)
+
+        guard let (data, _) = try? await URLSession.shared.data(from: url) else {
+            print("❌ checkForceUpdate: Fetch failed")
+            return
+        }
+
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let message = json["message"] as? [String: Any],
+              let minVersion = message["min_version"] as? String else {
+            print("❌ checkForceUpdate: Parsing failed")
+            return
+        }
+
+        let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+        print("🔢 Current version: \(current), Min version: \(minVersion)")
+
+        if current.compare(minVersion, options: .numeric) == .orderedAscending {
+            print("⚠️ Force update required!")
+            await MainActor.run {
+                forceUpdateRequired = true
             }
-            print("📨 sync_user response:", String(data: data, encoding: .utf8) ?? "nil")
-            
-        } catch {
-            print("❌ syncUser error:", error.localizedDescription)
+        } else {
+            print("✅ Version OK")
         }
     }
-    
+
     // MARK: - Retry uložených tokenov
+
     private func retryVoipAndApnsTokens() async {
         let voip = UserDefaults.standard.string(forKey: "lastVoipToken")
         let apns = UserDefaults.standard.string(forKey: "lastApnsToken")
-        
+
         if voip != nil || apns != nil {
             await sendTokens(voipToken: voip, apnsToken: apns)
         } else {
             print("⚠️ No stored VoIP/APNs tokens")
         }
     }
-    
+
     // MARK: - Send tokens to backend
+
     private func sendTokens(voipToken: String?, apnsToken: String?) async {
-        guard let session = Clerk.shared.session else {
-            print("❌ sendTokens: No Clerk session found")
+        guard let url = URL(string: "\(apiBase).device.register_device"),
+              var req = auth.authorizedRequest(url: url, method: "POST") else {
+            print("❌ sendTokens: No session")
             return
         }
-        
+
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: [
+            "voip_token": voipToken as Any,
+            "apns_token": apnsToken as Any
+        ])
+
         do {
-            let tokenResource = try await session.getToken()
-            guard let jwt = tokenResource?.jwt else { return }
-            
-            guard let url = URL(string: "\(apiBase).device.register_device") else { return }
-            
-            var req = URLRequest(url: url)
-            req.httpMethod = "POST"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            
-            req.httpBody = try? JSONSerialization.data(withJSONObject: [
-                "voip_token": voipToken as Any,
-                "apns_token": apnsToken as Any
-            ])
-            
             let (data, response) = try await URLSession.shared.data(for: req)
-            
             if let http = response as? HTTPURLResponse {
                 print("✅ sendTokens status:", http.statusCode)
             }
-            
             print("📨 sendTokens response:", String(data: data, encoding: .utf8) ?? "nil")
-            
         } catch {
             print("❌ sendTokens error:", error.localizedDescription)
         }
     }
 }
-
