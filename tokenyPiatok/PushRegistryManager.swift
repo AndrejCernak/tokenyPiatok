@@ -1,7 +1,6 @@
 import Foundation
 import PushKit
 import CallKit
-import Clerk
 import UIKit
 
 class PushRegistryManager: NSObject, PKPushRegistryDelegate {
@@ -31,7 +30,7 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
         UserDefaults.standard.set(token, forKey: "lastVoipToken")
 
         Task { @MainActor in
-            if Clerk.shared.user != nil {
+            if AuthManager.shared.isLoggedIn {
                 await self.registerDevice(voipToken: token)
             }
         }
@@ -81,18 +80,11 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
 
     @MainActor
     private func registerDevice(voipToken: String) async {
-        guard let _ = Clerk.shared.user,
-              let session = Clerk.shared.session,
-              let tokenResource = try? await session.getToken(),
-              let jwt = tokenResource.jwt as String? else {
+        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device"),
+              var request = AuthManager.shared.authorizedRequest(url: url, method: "POST") else {
             return
         }
 
-        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device") else { return }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.addValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
         request.addValue("application/json", forHTTPHeaderField: "Content-Type")
 
         let payload: [String: Any] = ["voip_token": voipToken]

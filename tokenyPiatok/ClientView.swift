@@ -1,5 +1,4 @@
 import SwiftUI
-import Clerk
 
 // MARK: - Models (zachované)
 
@@ -13,18 +12,18 @@ struct AdvisorResponse: Codable {
 }
 
 struct Advisor: Identifiable, Codable {
-    var id: String { clerk_id }
+    var id: String { email }
     let name: String
-    let clerk_id: String
     let email: String
     let has_voip: Bool
 }
 
 struct ClientView: View {
-    let user: User
+    let user: AuthUser
 
     // 🔥 Single source of truth pre call state
     @ObservedObject private var callController = CallController.shared
+    @ObservedObject private var auth = AuthManager.shared
 
     @State private var advisors: [Advisor] = []
     @State private var isLoadingAdvisors = false
@@ -73,6 +72,14 @@ struct ClientView: View {
         clientUnreadCounts = current
     }
 
+    private func consumePendingChat() {
+        if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
+            pendingChatUserId = pending
+            UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
+        }
+        processPendingChatIfReady()
+    }
+
     private func processPendingChatIfReady() {
         guard isUserReady, advisorsLoaded else { return }
         guard let targetId = pendingChatUserId, !targetId.isEmpty else { return }
@@ -82,7 +89,7 @@ struct ClientView: View {
             pendingChatUserId = nil
             return
         }
-        if let advisor = advisors.first(where: { normalizedId($0.clerk_id) == targetNorm }) {
+        if let advisor = advisors.first(where: { normalizedId($0.email) == targetNorm }) {
             currentAdvisorName = advisor.name
         } else {
             currentAdvisorName = "Poradca"
@@ -93,7 +100,6 @@ struct ClientView: View {
         pendingChatUserId = nil
     }
 
-    @Environment(\.clerk) private var clerk
     @Environment(\.openURL) private var openURL
     @State private var exchangeLoading = false
     @AppStorage("totalMinutes") private var totalMinutes: Int = 0
@@ -127,12 +133,12 @@ struct ClientView: View {
 
                 VStack(spacing: 0) {
                     HStack {
-                        let headerName = frappeDisplayName.isEmpty ? (user.firstName ?? user.lastName ?? "...") : frappeDisplayName
+                        let headerName = frappeDisplayName.isEmpty ? user.fullName : frappeDisplayName
                         Text("Vitaj, \(headerName) 👋")
                             .font(.title2).bold()
                         Spacer()
                         Button {
-                            Task { try? await clerk.signOut() }
+                            auth.signOut()
                         } label: {
                             Image(systemName: "rectangle.portrait.and.arrow.right")
                                 .font(.system(size: 20, weight: .semibold))
@@ -257,59 +263,28 @@ struct ClientView: View {
             }
             .navigationTitle("Moji poradcovia")
             .onAppear {
-                if Clerk.shared.user?.id != nil {
+                if auth.isLoggedIn {
                     isUserReady = true
-                    if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                        pendingChatUserId = pending
-                        processPendingChatIfReady()
-                        UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                    }
+                    consumePendingChat()
                 }
                 WebRTCManager.prewarm()
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("clerkUserReady"))) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("authUserReady"))) { _ in
                 isUserReady = true
-                if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                    pendingChatUserId = pending
-                    processPendingChatIfReady()
-                    UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                } else {
-                    processPendingChatIfReady()
-                }
+                consumePendingChat()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                    pendingChatUserId = pending
-                    processPendingChatIfReady()
-                    UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                } else {
-                    processPendingChatIfReady()
-                }
+                consumePendingChat()
             }
             .task {
-                await SettingsManager.shared.fetchSettings()
                 await fetchAdvisors()
                 await fetchMyProfileFromFrappe()
             }
             .onReceive(NotificationCenter.default.publisher(for: .chatMessageReceived)) { notification in
-                if let msg = notification.object as? ChatMessage {
-                    let isChattingWithSender = showChat && (normalizedId(selectedAdvisorId) == normalizedId(msg.from))
-                    if !isChattingWithSender {
-                        incrementClientUnread(for: msg.from)
-                    }
-                } else if let userInfo = notification.userInfo, let from = userInfo["from"] as? String {
-                    let isChattingWithSender = showChat && (normalizedId(selectedAdvisorId) == normalizedId(from))
-                    if !isChattingWithSender {
-                        incrementClientUnread(for: from)
-                    }
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("incrementUnreadCount"))) { notification in
-                if let senderId = notification.object as? String {
-                    let isChattingWithSender = showChat && (normalizedId(selectedAdvisorId) == normalizedId(senderId))
-                    if !isChattingWithSender {
-                        incrementClientUnread(for: senderId)
-                    }
+                guard let msg = notification.object as? ChatMessage else { return }
+                let isChattingWithSender = showChat && (normalizedId(selectedAdvisorId) == normalizedId(msg.from))
+                if !isChattingWithSender {
+                    incrementClientUnread(for: msg.from)
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openChatWithUserId"))) { notification in
@@ -337,7 +312,7 @@ struct ClientView: View {
             .sheet(isPresented: $showChat) {
                 NavigationView {
                     ChatView(
-                        myUserId: user.id,
+                        myUserId: user.email,
                         otherUserId: selectedAdvisorId,
                         callActive: callController.isInCall,
                         onReturnToCall: {
@@ -389,8 +364,8 @@ struct ClientView: View {
 
             HStack(spacing: 12) {
                 Button {
-                    clearClientUnread(for: advisor.clerk_id)
-                    self.selectedAdvisorId = advisor.clerk_id
+                    clearClientUnread(for: advisor.email)
+                    self.selectedAdvisorId = advisor.email
                     self.currentAdvisorName = advisor.name
                     showChat = true
                 } label: {
@@ -403,7 +378,7 @@ struct ClientView: View {
                             .foregroundColor(.blue)
                             .cornerRadius(12)
 
-                        if let count = clientUnreadCounts[normalizedId(advisor.clerk_id)], count > 0 {
+                        if let count = clientUnreadCounts[normalizedId(advisor.email)], count > 0 {
                             Text("\(count)")
                                 .font(.caption2.bold())
                                 .foregroundColor(.white)
@@ -421,7 +396,7 @@ struct ClientView: View {
                     }
                     Task {
                         await callController.startOutgoingCall(
-                            toUserId: advisor.clerk_id,
+                            toUserId: advisor.email,
                             peerName: advisor.name
                         )
                     }
@@ -459,9 +434,7 @@ struct ClientView: View {
         exchangeLoading = true
         Task {
             defer { exchangeLoading = false }
-            guard let session = Clerk.shared.session else { return }
-            guard let tokenResource = try? await session.getToken() else { return }
-            let jwt = tokenResource.jwt
+            guard let jwt = auth.token else { return }
             guard var components = URLComponents(string: "\(apiBase).auth.sso") else { return }
             components.queryItems = [URLQueryItem(name: "token", value: jwt)]
             guard let url = components.url else { return }
@@ -472,20 +445,13 @@ struct ClientView: View {
     private func fetchMyProfileFromFrappe() async {
         guard let url = URL(string: "\(apiBase).me.me") else { return }
         do {
-            guard let session = Clerk.shared.session else { return }
-            let tokenResource = try await session.getToken()
-            guard let jwt = tokenResource?.jwt else { return }
-
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
+            guard let req = auth.authorizedRequest(url: url) else { return }
 
             struct MeResponse: Decodable {
                 let success: Bool
                 let client: ClientPayload?
             }
             struct ClientPayload: Decodable {
-                let clerk_id: String?
                 let email: String?
                 let full_name: String?
             }
@@ -511,13 +477,7 @@ struct ClientView: View {
         guard let url = URL(string: "\(apiBase).auth.get_my_advisors") else { return }
 
         do {
-            guard let session = Clerk.shared.session else { return }
-            let tokenResource = try await session.getToken()
-            guard let jwt = tokenResource?.jwt else { return }
-
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
+            guard let req = auth.authorizedRequest(url: url) else { return }
 
             let (data, _) = try await URLSession.shared.data(for: req)
             let root = try JSONDecoder().decode(FrappeResponse.self, from: data)

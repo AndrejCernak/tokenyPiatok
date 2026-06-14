@@ -228,7 +228,7 @@ final class WebRTCManager: NSObject {
                 return
             }
         } else {
-            DispatchQueue.main.sync { self.ensurePeer() }
+            ensurePeer()
         }
 
         guard let peer = self.peer else { return }

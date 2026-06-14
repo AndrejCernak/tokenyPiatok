@@ -371,31 +371,8 @@
                 print("✅ [ChatView] onAppear complete")
             }
             .onDisappear {
-                print("📱 [ChatView] ===== onDisappear =====")
-                
-                // 🔥 CRITICAL FIX: Obnoví signaling na call room, ak prebieha hovor
-                let activeCallId = UserDefaults.standard.string(forKey: "activeCallId")
-                let hasActiveCall = callActive || (activeCallId != nil && !activeCallId!.isEmpty)
-                
-                if hasActiveCall {
-                    if let callId = activeCallId,
-                       let userId = UserDefaults.standard.string(forKey: "currentUserId") {
-                        print("🔄 [ChatView] Returning to call - reconnecting signaling to call room")
-                        print("📞 [ChatView] Call ID: \(callId), User ID: \(userId)")
-                        print("📞 [ChatView] callActive=\(callActive)")
-                        
-                        SignalingClient.shared.connect(
-                            roomId: callId,
-                            username: userId,
-                            allowReconnect: true
-                        )
-                        print("✅ [ChatView] Reconnected to call room: \(callId)")
-                    } else {
-                        print("⚠️ [ChatView] Cannot reconnect - missing callId or userId")
-                    }
-                } else {
-                    print("ℹ️ [ChatView] No active call - staying in chat signaling")
-                }
+                // Signaling sa spravuje sám (idle miestnosť pre chat, callId počas
+                // hovoru). ChatView už miestnosti nerieši.
             }
             .onChange(of: selectedPhoto) { newItem in
                 guard let item = newItem else { return }
@@ -527,28 +504,9 @@
 
         // MARK: - Helpers
         private func connectToChat() {
-            // 🔥 CRITICAL FIX: NEprepínaj signaling, ak prebieha AKÝKOĽVEK hovor!
-            // Musíme kontrolovať:
-            // 1. callActive (hovor je spojený)
-            // 2. activeCallId (hovor prebieha, aj keď ešte nie je spojený - vyzváňa)
-            
-            let activeCallId = UserDefaults.standard.string(forKey: "activeCallId")
-            let hasActiveCall = callActive || (activeCallId != nil && !activeCallId!.isEmpty)
-            
-            if hasActiveCall {
-                print("⚠️ [ChatView] Skipping signaling reconnect - call in progress")
-                print("🔒 [ChatView] callActive=\(callActive), activeCallId=\(activeCallId ?? "nil")")
-                print("🔒 [ChatView] Signaling remains on call room")
-                return
-            }
-            
-            print("🔗 [ChatView] Connecting to chat signaling room: \(chatRoomId)")
-            SignalingClient.shared.connect(
-                roomId: chatRoomId,
-                username: myUserId,
-                allowReconnect: true
-            )
-            print("✅ [ChatView] Connected to chat signaling")
+            // Stačí zaistiť, že trvalý socket beží pod naším userId.
+            // Idle/hovorovú miestnosť rieši SignalingClient + CallController sám.
+            SignalingClient.shared.start(username: myUserId)
         }
 
         // 🔥 UPRAVENÁ FUNKCIA: Pridal som parameter 'animated'

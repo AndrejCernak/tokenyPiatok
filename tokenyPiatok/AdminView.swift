@@ -1,5 +1,4 @@
 import SwiftUI
-import Clerk
 
 // MARK: - Data Models (zachované)
 
@@ -10,7 +9,7 @@ struct AdminClient: Identifiable, Decodable {
     let tokens: [Token]
 
     private enum CodingKeys: String, CodingKey {
-        case id = "clerk_id"
+        case id = "email"
         case username
         case devices
         case tokens
@@ -45,9 +44,8 @@ struct AdminClientsResponse: Decodable {
 }
 
 struct ConnectedUser: Identifiable, Decodable {
-    var id: String { clerk_id }
+    var id: String { email }
     let name: String
-    let clerk_id: String
     let email: String
     let has_voip: Bool
     let type: String
@@ -67,10 +65,11 @@ private let whatsappGreen = Color(red: 0.15, green: 0.85, blue: 0.46)
 // MARK: - AdminView
 
 struct AdminView: View {
-    let user: User
+    let user: AuthUser
 
     // 🔥 Single source of truth pre call state
     @ObservedObject private var callController = CallController.shared
+    @ObservedObject private var auth = AuthManager.shared
 
     @State private var clients: [AdminClient] = []
     @State private var connectedUsers: [ConnectedUser] = []
@@ -80,7 +79,6 @@ struct AdminView: View {
     @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
 
-    @Environment(\.clerk) private var clerk
     @Environment(\.openURL) private var openURL
     @State private var exchangeLoading = false
 
@@ -92,6 +90,7 @@ struct AdminView: View {
     @State private var isUserReady = false
     @State private var clientsLoaded = false
     @State private var pendingChatUserId: String? = nil
+    @State private var frappeDisplayName: String = ""
 
     private var isWaitingToOpenChat: Bool {
         return pendingChatUserId != nil && !(isUserReady && clientsLoaded)
@@ -141,7 +140,7 @@ struct AdminView: View {
         }
         if let client = clients.first(where: { normalizedId($0.id) == targetNorm }) {
             chatClientName = client.username ?? "Klient"
-        } else if let connectedUser = connectedUsers.first(where: { normalizedId($0.clerk_id) == targetNorm }) {
+        } else if let connectedUser = connectedUsers.first(where: { normalizedId($0.email) == targetNorm }) {
             chatClientName = connectedUser.name
         } else {
             chatClientName = "Používateľ"
@@ -150,6 +149,14 @@ struct AdminView: View {
         showChat = true
         clearUnread(for: targetId)
         pendingChatUserId = nil
+    }
+
+    private func consumePendingChat() {
+        if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
+            pendingChatUserId = pending
+            UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
+        }
+        processPendingChatIfReady()
     }
 
     private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
@@ -172,11 +179,11 @@ struct AdminView: View {
 
                 VStack(spacing: 0) {
                     HStack {
-                        Text("Klienti")
-                            .font(.largeTitle)
-                            .bold()
+                        let headerName = frappeDisplayName.isEmpty ? user.fullName : frappeDisplayName
+                        Text("Vitaj, \(headerName) 👋")
+                            .font(.title2).bold()
                         Spacer()
-
+                        
                         Button(action: { openTokenExchangeEndpoint() }) {
                             Image(systemName: "arrow.left.arrow.right")
                                 .font(.system(size: 20, weight: .semibold))
@@ -185,14 +192,13 @@ struct AdminView: View {
                         .disabled(exchangeLoading)
                         .opacity(exchangeLoading ? 0.5 : 1)
 
-                        Button(action: { Task { try? await clerk.signOut() } }) {
+                        Button(action: { auth.signOut() }) {
                             Image(systemName: "rectangle.portrait.and.arrow.right")
                                 .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    .padding(.horizontal)
-                    .padding(.top, 8)
+                    .padding(.horizontal).padding(.top, 20).padding(.bottom, 5)
                     
                     // Verzia a build
                     HStack {
@@ -202,7 +208,7 @@ struct AdminView: View {
                         Spacer()
                     }
                     .padding(.horizontal)
-                    .padding(.top, 2)
+                    .padding(.bottom, 8)
 
                     HStack {
                         Image(systemName: "magnifyingglass")
@@ -342,53 +348,26 @@ struct AdminView: View {
                 fetchClients()
                 fetchConnectedUsers()
 
-                if Clerk.shared.user?.id != nil {
+                if auth.isLoggedIn {
                     isUserReady = true
-                    if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                        pendingChatUserId = pending
-                        processPendingChatIfReady()
-                        UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                    }
+                    consumePendingChat()
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("clerkUserReady"))) { _ in
+            .task {
+                await fetchMyProfileFromFrappe()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("authUserReady"))) { _ in
                 isUserReady = true
-                if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                    pendingChatUserId = pending
-                    processPendingChatIfReady()
-                    UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                } else {
-                    processPendingChatIfReady()
-                }
+                consumePendingChat()
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                if let pending = UserDefaults.standard.string(forKey: "pendingOpenChatUserId"), !pending.isEmpty {
-                    pendingChatUserId = pending
-                    processPendingChatIfReady()
-                    UserDefaults.standard.removeObject(forKey: "pendingOpenChatUserId")
-                } else {
-                    processPendingChatIfReady()
-                }
+                consumePendingChat()
             }
             .onReceive(NotificationCenter.default.publisher(for: .chatMessageReceived)) { notification in
-                if let msg = notification.object as? ChatMessage {
-                    let isChattingWithSender = showChat && (normalizedId(chatClientId) == normalizedId(msg.from))
-                    if !isChattingWithSender {
-                        incrementUnread(for: msg.from)
-                    }
-                } else if let userInfo = notification.userInfo, let from = userInfo["from"] as? String {
-                    let isChattingWithSender = showChat && (normalizedId(chatClientId) == normalizedId(from))
-                    if !isChattingWithSender {
-                        incrementUnread(for: from)
-                    }
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("incrementUnreadCount"))) { notification in
-                if let senderId = notification.object as? String {
-                    let isChattingWithSender = showChat && (normalizedId(chatClientId) == normalizedId(senderId))
-                    if !isChattingWithSender {
-                        incrementUnread(for: senderId)
-                    }
+                guard let msg = notification.object as? ChatMessage else { return }
+                let isChattingWithSender = showChat && (normalizedId(chatClientId) == normalizedId(msg.from))
+                if !isChattingWithSender {
+                    incrementUnread(for: msg.from)
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openChatWithUserId"))) { notification in
@@ -414,7 +393,7 @@ struct AdminView: View {
                 if let clientId = chatClientId {
                     NavigationView {
                         ChatView(
-                            myUserId: user.id,
+                            myUserId: user.email,
                             otherUserId: clientId,
                             callActive: callController.isInCall,
                             onReturnToCall: {
@@ -481,8 +460,8 @@ struct AdminView: View {
 
             // Chat button
             Button {
-                clearUnread(for: user.clerk_id)
-                chatClientId = user.clerk_id
+                clearUnread(for: user.email)
+                chatClientId = user.email
                 chatClientName = user.name
                 showChat = true
             } label: {
@@ -492,7 +471,7 @@ struct AdminView: View {
                         .font(.system(size: 14, weight: .bold))
                         .padding(12).background(Color.blue).clipShape(Circle())
 
-                    if let count = unreadCounts[normalizedId(user.clerk_id)], count > 0 {
+                    if let count = unreadCounts[normalizedId(user.email)], count > 0 {
                         Text("\(count)").font(.caption2).bold()
                             .foregroundColor(.white)
                             .frame(width: 18, height: 18)
@@ -506,7 +485,7 @@ struct AdminView: View {
             Button {
                 Task {
                     await callController.startOutgoingCall(
-                        toUserId: user.clerk_id,
+                        toUserId: user.email,
                         peerName: user.name
                     )
                 }
@@ -611,10 +590,7 @@ struct AdminView: View {
         exchangeLoading = true
         Task {
             defer { exchangeLoading = false }
-            guard let session = Clerk.shared.session else { return }
-            guard let tokenResource = try? await session.getToken() else { return }
-
-            let jwt = tokenResource.jwt
+            guard let jwt = auth.token else { return }
             guard var components = URLComponents(string: "\(apiBase).auth.sso") else { return }
             components.queryItems = [URLQueryItem(name: "token", value: jwt)]
 
@@ -626,6 +602,88 @@ struct AdminView: View {
 
     // MARK: - Fetch Clients
 
+    private func fetchMyProfileFromFrappe() async {
+        guard let url = URL(string: "\(apiBase).me.me") else {
+            print("❌ [AdminView] fetchMyProfileFromFrappe: Invalid URL")
+            await useFallbackName()
+            return
+        }
+        
+        do {
+            guard let req = auth.authorizedRequest(url: url) else {
+                print("❌ [AdminView] No session")
+                await useFallbackName()
+                return
+            }
+
+            let (data, response) = try await URLSession.shared.data(for: req)
+            
+            if let httpResponse = response as? HTTPURLResponse {
+                print("📡 [AdminView] fetchMyProfileFromFrappe status:", httpResponse.statusCode)
+            }
+            let rawString = String(data: data, encoding: .utf8) ?? "nil"
+            print("📦 [AdminView] fetchMyProfileFromFrappe raw response:", rawString)
+
+            struct MeResponse: Decodable {
+                let success: Bool
+                let client: UserPayload?
+                let advisor: UserPayload?
+            }
+            struct UserPayload: Decodable {
+                let email: String?
+                let full_name: String?
+            }
+            struct FrappeMeWrapper: Decodable {
+                let message: MeResponse
+            }
+
+            let decoded = try JSONDecoder().decode(FrappeMeWrapper.self, from: data)
+            print("🔍 [AdminView] decoded.message.success:", decoded.message.success)
+            
+            if decoded.message.success {
+                // Try advisor first, then client
+                if let fullName = decoded.message.advisor?.full_name, !fullName.isEmpty {
+                    print("✅ [AdminView] Got advisor name:", fullName)
+                    await MainActor.run { self.frappeDisplayName = fullName }
+                    return
+                } else if let fullName = decoded.message.client?.full_name, !fullName.isEmpty {
+                    print("✅ [AdminView] Got client name:", fullName)
+                    await MainActor.run { self.frappeDisplayName = fullName }
+                    return
+                }
+            }
+            
+            // If we got here, no name found
+            print("⚠️ [AdminView] No full_name in response")
+            await useFallbackName()
+            
+        } catch {
+            print("❌ [AdminView] fetchMyProfileFromFrappe error:", error)
+            await useFallbackName()
+        }
+    }
+    
+    private func useFallbackName() async {
+        print("⚠️ [AdminView] Using email as display name fallback")
+        let email = user.email
+        // Vezmi časť pred @
+        let namePart = email.components(separatedBy: "@").first ?? email
+
+        // Odstráň číslice a body, rozdeľ na slová
+        let cleanedName = namePart
+            .components(separatedBy: CharacterSet.decimalDigits.union(CharacterSet(charactersIn: ".")))
+            .filter { !$0.isEmpty }
+            .map { $0.capitalized }
+            .joined(separator: " ")
+
+        let finalName = cleanedName.isEmpty ? "Používateľ" : cleanedName
+
+        await MainActor.run {
+            self.frappeDisplayName = finalName
+        }
+        print("📧 [AdminView] Display name set to:", finalName)
+    }
+
     private func fetchClients() {
         clientsLoaded = false
         guard let url = URL(string: "\(apiBase).admin.list_clients") else { return }
@@ -633,15 +691,7 @@ struct AdminView: View {
         errorMessage = nil
 
         Task {
-            guard let session = Clerk.shared.session else {
-                await MainActor.run {
-                    self.errorMessage = "Clerk session missing"
-                    self.isLoading = false
-                    self.clientsLoaded = true
-                }
-                return
-            }
-            guard let tokenResource = try? await session.getToken() else {
+            guard let req = auth.authorizedRequest(url: url) else {
                 await MainActor.run {
                     self.errorMessage = "Chyba autentifikácie"
                     self.isLoading = false
@@ -650,17 +700,12 @@ struct AdminView: View {
                 return
             }
 
-            let jwt = tokenResource.jwt
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
-
             do {
                 let (data, _) = try await URLSession.shared.data(for: req)
                 let decoded = try JSONDecoder().decode(RootResponse.self, from: data)
 
                 await MainActor.run {
-                    let adminId = user.id
+                    let adminId = user.email
                     self.clients = decoded.message.clients.filter { $0.id != adminId }
                     self.isLoading = false
                     self.clientsLoaded = true
@@ -681,20 +726,14 @@ struct AdminView: View {
         guard let url = URL(string: "\(apiBase).auth.get_my_connected_users") else { return }
 
         Task {
-            guard let session = Clerk.shared.session else { return }
-            guard let tokenResource = try? await session.getToken() else { return }
-
-            let jwt = tokenResource.jwt
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.setValue("Bearer \(jwt)", forHTTPHeaderField: "X-Clerk-Authorization")
+            guard let req = auth.authorizedRequest(url: url) else { return }
 
             do {
                 let (data, _) = try await URLSession.shared.data(for: req)
                 let decoded = try JSONDecoder().decode(ConnectedUsersRootResponse.self, from: data)
                 await MainActor.run {
-                    let adminId = user.id
-                    self.connectedUsers = decoded.message.users.filter { $0.clerk_id != adminId }
+                    let adminId = user.email
+                    self.connectedUsers = decoded.message.users.filter { $0.email != adminId }
                 }
             } catch {
                 print("❌ fetchConnectedUsers ERROR:", error)
