@@ -160,7 +160,9 @@ struct AdminView: View {
     }
 
     private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
-    
+    // Webová burza tokenov (Next.js).
+    private let burzaWebBase = "https://tokeny-fe.vercel.app"
+
     private var versionString: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
@@ -591,7 +593,8 @@ struct AdminView: View {
         Task {
             defer { exchangeLoading = false }
             guard let jwt = auth.token else { return }
-            guard var components = URLComponents(string: "\(apiBase).auth.sso") else { return }
+            // Otvorí webovú burzu tokenov a odovzdá Frappe JWT cez /sso/callback.
+            guard var components = URLComponents(string: "\(burzaWebBase)/sso/callback") else { return }
             components.queryItems = [URLQueryItem(name: "token", value: jwt)]
 
             if let url = components.url {
