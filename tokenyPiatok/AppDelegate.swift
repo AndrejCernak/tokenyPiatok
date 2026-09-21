@@ -5,6 +5,13 @@ import UserNotifications
 
 class AppDelegate: NSObject, UIApplicationDelegate {
 
+    /// Email partnera, s ktorým má používateľ PRÁVE otvorený chat.
+    /// ChatView ho nastaví onAppear a vynuluje onDisappear. Slúži na potlačenie
+    /// banneru pri pushi, ktorý patrí do už otvoreného chatu.
+    static var currentOpenChatUserId: String?
+    /// Id skupiny, ktorej chat je práve otvorený (na potlačenie vlastného banneru).
+    static var currentOpenGroupId: String?
+
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
@@ -12,7 +19,9 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         print("🚀 AppDelegate didFinishLaunchingWithOptions")
 
         MainActor.assumeIsolated {
+            CallController.shared.clearStaleCallStateOnLaunch()
             CallController.shared.bootstrapFromPersistedIfNeeded()
+            _ = GroupStore.shared   // naviaže sa na živé zmeny skupín
         }
 
         WebRTCManager.prewarm()
@@ -31,8 +40,42 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
+        // Badge NEnulujeme celý — číslo odráža reálne neprečítané per konverzácia.
+        // Klesá až keď používateľ otvorí konkrétny chat (markChatRead).
         Task { @MainActor in
             await checkNotificationPermission()
+        }
+    }
+
+    // MARK: - App Icon Badge
+
+    /// Badge na ikone = celkový počet neprečítaných správ (riadi backend, nesie ho push,
+    /// takže ho vidno aj pri zavretej appke). Keď používateľ otvorí konkrétny chat,
+    /// zavoláme backend nech odpočíta neprečítané pre daného odosielateľa a nastavíme
+    /// na ikonu nový celkový počet, ktorý backend vráti.
+    static func markChatRead(with fromUser: String) {
+        Task { @MainActor in
+            guard AuthManager.shared.isLoggedIn,
+                  let url = URL(string: "\(AppConfig.apiBase).notify.mark_chat_read"),
+                  var request = AuthManager.shared.authorizedRequest(url: url, method: "POST")
+            else { return }
+
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["from_user": fromUser])
+
+            guard let (data, _) = try? await URLSession.shared.data(for: request),
+                  let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            else { return }
+
+            // Frappe zabalí návratovú hodnotu do "message".
+            let message = json["message"] as? [String: Any]
+            let badge = (message?["badge"] as? Int) ?? (json["badge"] as? Int) ?? 0
+
+            if #available(iOS 16.0, *) {
+                try? await UNUserNotificationCenter.current().setBadgeCount(badge)
+            } else {
+                UIApplication.shared.applicationIconBadgeNumber = badge
+            }
         }
     }
 
@@ -110,6 +153,18 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         let userInfo = response.notification.request.content.userInfo
         print("🔔 [AppDelegate] Notification clicked - Payload: \(userInfo)")
 
+        // Skupinová správa → otvor skupinový chat
+        if let groupId = userInfo["group_id"] as? String, !groupId.isEmpty {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(
+                    name: NSNotification.Name("openGroupChat"),
+                    object: groupId
+                )
+            }
+            completionHandler()
+            return
+        }
+
         var senderId: String? = nil
         if let id = userInfo["email_from"] as? String {
             senderId = id
@@ -164,7 +219,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         let finalVoip = voipToken ?? UserDefaults.standard.string(forKey: "lastVoipToken")
         let finalApns = apnsToken ?? UserDefaults.standard.string(forKey: "lastApnsToken")
 
-        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device"),
+        guard let url = URL(string: "\(AppConfig.apiBase).device.register_device"),
               var request = AuthManager.shared.authorizedRequest(url: url, method: "POST") else { return }
 
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -178,14 +233,16 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            if let http = response as? HTTPURLResponse {
-                print("🌐 registerDevice Status: \(http.statusCode)")
-            }
-            if let text = String(data: data, encoding: .utf8) {
-                print("📨 registerDevice Response: \(text)")
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 {
+                AppLog.ok("PUSH-REGISTRACIA", ["voip": finalVoip != nil ? "ano" : "nie",
+                                               "apns": finalApns != nil ? "ano" : "nie"])
+            } else {
+                AppLog.error("PUSH-REGISTRACIA", ["status": status,
+                                                  "odpoved": String(data: data.prefix(200), encoding: .utf8)])
             }
         } catch {
-            print("❌ registerDevice Error: \(error.localizedDescription)")
+            AppLog.error("PUSH-REGISTRACIA", ["chyba": error.localizedDescription])
         }
     }
 }
@@ -194,6 +251,23 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let userInfo = notification.request.content.userInfo
+        if let groupId = userInfo["group_id"] as? String,
+           groupId == AppDelegate.currentOpenGroupId {
+            completionHandler([])
+            return
+        }
+        let senderId = (userInfo["email_from"] as? String) ?? (userInfo["sender_id"] as? String)
+
+        // Ak push patrí do chatu, ktorý má používateľ PRÁVE otvorený, správu vidí
+        // naživo → potlač banner a rovno označ konverzáciu za prečítanú (badge klesne).
+        if let senderId, senderId == AppDelegate.currentOpenChatUserId {
+            AppDelegate.markChatRead(with: senderId)
+            completionHandler([])
+            return
+        }
+
+        // Inak zobraz banner; badge už nastavil samotný push (celkový počet neprečítaných).
         completionHandler([.banner, .list, .sound])
     }
 }

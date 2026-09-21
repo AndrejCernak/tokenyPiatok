@@ -17,6 +17,11 @@ final class CallManager: NSObject, ObservableObject {
     // ✅ Track desired speaker state (odraz reality, nie intent)
     private var desiredSpeakerState: Bool = false
 
+    /// Hovory, o ktorých vie CallKit. Bez evidencie tu ostávali „duchovia":
+    /// systém ukazoval prebiehajúci hovor, appka o ňom nevedela a ďalšie
+    /// zvonenia sa prekrývali.
+    private var knownCallUUIDs: Set<UUID> = []
+
     var isSpeakerEnabled: Bool {
         AVAudioSession.sharedInstance().currentRoute.outputs.contains { $0.portType == .builtInSpeaker }
     }
@@ -33,7 +38,9 @@ final class CallManager: NSObject, ObservableObject {
         cfg.supportsVideo = false
         cfg.maximumCallsPerCallGroup = 1
         cfg.supportedHandleTypes = [.generic]
-        cfg.ringtoneSound = "ring.caf"
+        // Prichádzajúci hovor = default iPhone vyzváňanie (neurčujeme ringtoneSound).
+        // Náš importovaný zvuk (ringtone.wav) sa hrá len ako ringback pri
+        // odchádzajúcom hovore cez AudioManager.playRingback().
 
         provider = CXProvider(configuration: cfg)
         super.init()
@@ -121,6 +128,17 @@ final class CallManager: NSObject, ObservableObject {
     }
 
     // MARK: - Incoming
+    /// Násilne ukončí všetky hovory, o ktorých CallKit ešte vie. Volá sa pred
+    /// začatím nového hovoru — čokoľvek tu ostalo je pozostatok po zlyhaní.
+    func endAllStaleCalls() {
+        guard !knownCallUUIDs.isEmpty else { return }
+        print("🧹 [CallManager] Clearing \(knownCallUUIDs.count) stale CallKit call(s)")
+        for uuid in knownCallUUIDs {
+            provider.reportCall(with: uuid, endedAt: Date(), reason: .failed)
+        }
+        knownCallUUIDs.removeAll()
+    }
+
     func reportIncomingCall(uuid: UUID, handle: String, completion: ((Error?) -> Void)?) {
         let cxHandle = CXHandle(type: .generic, value: handle)
         let update = CXCallUpdate()
@@ -129,6 +147,7 @@ final class CallManager: NSObject, ObservableObject {
 
         print("📲 [CallManager] Reporting incoming call (uuid=\(uuid), handle=\(handle))")
 
+        knownCallUUIDs.insert(uuid)
         configureAudioSessionBeforeCall()
         logAudioSessionState(prefix: "Before reportNewIncomingCall")
 
@@ -148,6 +167,7 @@ final class CallManager: NSObject, ObservableObject {
         let h = CXHandle(type: .generic, value: handle.isEmpty ? "Callee" : handle)
         let start = CXStartCallAction(call: uuid, handle: h)
         print("📞 [CallManager] Starting outgoing call (uuid=\(uuid), handle=\(handle))")
+        knownCallUUIDs.insert(uuid)
         configureAudioSessionBeforeCall()
         request(CXTransaction(action: start))
     }
@@ -171,16 +191,34 @@ final class CallManager: NSObject, ObservableObject {
     // MARK: - Remote end (to force close CallKit UI)
     func reportCallEnded(uuid: UUID, reason: CXCallEndedReason = .remoteEnded) {
         print("📴 [CallManager] reportCallEnded (uuid=\(uuid))")
+        knownCallUUIDs.remove(uuid)
         provider.reportCall(with: uuid, endedAt: Date(), reason: reason)
     }
 
     // MARK: - Helpers
     private func request(_ tx: CXTransaction) {
-        callController.request(tx) { err in
-            if let err = err {
-                print("❌ [CallManager] CXTransaction error: \(err.localizedDescription)")
-            } else {
+        callController.request(tx) { [weak self] err in
+            guard let err else {
                 print("✅ [CallManager] CXTransaction OK: \(tx.actions.map { $0.debugDescription })")
+                return
+            }
+            print("❌ [CallManager] CXTransaction error: \(err.localizedDescription)")
+
+            // Ukončenie hovoru cez CallKit zlyhalo (typicky preto, že štart hovoru
+            // ešte nebol spracovaný). Bez tohto by systém držal „duchа" hovoru:
+            // iOS ukazuje prebiehajúci hovor, appka o ňom nevie a ďalšie hovory
+            // sa správajú divne. Vynútime ukončenie priamo cez providera.
+            for action in tx.actions {
+                if let end = action as? CXEndCallAction {
+                    print("🧹 [CallManager] Forcing call \(end.callUUID) to end")
+                    self?.provider.reportCall(with: end.callUUID, endedAt: Date(), reason: .failed)
+                    // Ak štart hovoru ešte nebol spracovaný, CallKit o ňom v tejto
+                    // chvíli nevie a ukončenie je bez účinku — skúsime ešte raz.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        self?.provider.reportCall(with: end.callUUID, endedAt: Date(), reason: .failed)
+                        self?.knownCallUUIDs.remove(end.callUUID)
+                    }
+                }
             }
         }
     }
@@ -228,6 +266,7 @@ extension CallManager: CXProviderDelegate {
 
     func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
         print("🛑 [CallManager] ===== perform EndCallAction =====")
+        knownCallUUIDs.remove(action.callUUID)
 
         // 🔥 CRITICAL FIX: Odošleme hangup na signaling server PRED volaním callbacks
         print("📤 [CallManager] Sending hangup via notifyLocalHangup...")
@@ -250,13 +289,12 @@ extension CallManager: CXProviderDelegate {
         let isMuted = action.isMuted
         print("🎙️ [CallManager] CallKit mute toggled → \(isMuted ? "MUTED" : "UNMUTED")")
 
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(
-                name: .systemMuteChanged,
-                object: nil,
-                userInfo: ["muted": isMuted]
-            )
-        }
+        // Delegate beží na main queue (setDelegate queue: nil) → post synchronne pred fulfill
+        NotificationCenter.default.post(
+            name: .systemMuteChanged,
+            object: nil,
+            userInfo: ["muted": isMuted]
+        )
 
         action.fulfill()
     }

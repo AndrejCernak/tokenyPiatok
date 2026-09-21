@@ -38,7 +38,7 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
 
     func pushRegistry(_ registry: PKPushRegistry,
                       didInvalidatePushTokenFor type: PKPushType) {
-        print("❌ VoIP token invalidated by system")
+        AppLog.warn("PUSH-TOKEN-NEPLATNY", ["poznamka": "systém zrušil VoIP token, hovory nemusia zvoniť"])
     }
 
     func pushRegistry(_ registry: PKPushRegistry,
@@ -54,25 +54,57 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
         let callerId = dict["callerId"] as? String ?? ""
 
         let uuid = UUID()
-        UserDefaults.standard.set(uuid.uuidString, forKey: "activeCallUUID")
 
+        // Zastaraný push: iOS doručí nedoručený VoIP push až pri ďalšom spustení
+        // appky (typicky po inštalácii z Xcode) — bez tejto kontroly by zazvonil
+        // hovor, ktorý dávno skončil. Backend posiela čas vzniku hovoru.
+        let startedAt = (dict["startedAt"] as? Double) ?? (dict["startedAt"] as? NSNumber)?.doubleValue
+        let age = startedAt.map { Date().timeIntervalSince1970 - $0 }
+        if let age, age > 60 {
+            print("🗑️ Zahadzujem zastaraný push (\(Int(age)) s starý) pre \(callId)")
+            callManager.reportIncomingCall(uuid: uuid, handle: callerName) { [weak self] _ in
+                self?.callManager.reportCallEnded(uuid: uuid, reason: .failed)
+                completion()
+            }
+            return
+        }
 
         // 🔥 SYNCHRÓNNE — musí dobehnúť PRED reportIncomingCall,
-        // inak na rýchlom Accept by accept signál šiel skôr ako je signaling pripravený
-        MainActor.assumeIsolated {
+        // inak na rýchlom Accept by accept signál šiel skôr ako je signaling pripravený.
+        // Rozhodnutie: .ring / .duplicate / .busy — pri posledných dvoch
+        // NEprepisujeme activeCallUUID a zvonenie hneď ukončíme.
+        let decision = MainActor.assumeIsolated {
             CallController.shared.prepareForIncomingPush(
                 callId: callId,
                 callerName: callerName,
                 callerId: callerId
             )
         }
+        let shouldRing = (decision == .ring)
 
-        // CallKit musí byť zavolaný synchrónne (5s timeout od iOS)
-        callManager.reportIncomingCall(uuid: uuid, handle: callerName) { error in
+        if shouldRing {
+            UserDefaults.standard.set(uuid.uuidString, forKey: "activeCallUUID")
+        }
+
+        // CallKit musí byť zavolaný synchrónne (5s timeout od iOS) — aj pri
+        // obsadenom stave, inak by iOS appku zabil. Obsadené hneď ukončíme.
+        callManager.reportIncomingCall(uuid: uuid, handle: callerName) { [weak self] error in
             if let error = error {
-                print("❌ CallKit Error: \(error.localizedDescription)")
-            } else {
+                AppLog.error("CALLKIT-CHYBA", ["call": callId, "chyba": error.localizedDescription])
+            } else if shouldRing {
                 print("✅ CallKit zazvonil pre UUID: \(uuid.uuidString)")
+            } else {
+                // Zvonenie hneď ukončíme. Zmeškaný hovor zapíšeme LEN keď sme naozaj
+                // telefonovali s niekým iným — duplicitná kópia toho istého pushu
+                // by inak pridala neexistujúci zmeškaný hovor.
+                print("📵 \(decision) — reporting call as ended immediately")
+                self?.callManager.reportCallEnded(
+                    uuid: uuid,
+                    reason: decision == .busy ? .unanswered : .answeredElsewhere
+                )
+                if decision == .busy {
+                    MissedCallStore.increment(for: callerId)
+                }
             }
             completion()
         }
@@ -80,7 +112,7 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
 
     @MainActor
     private func registerDevice(voipToken: String) async {
-        guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.device.register_device"),
+        guard let url = URL(string: "\(AppConfig.apiBase).device.register_device"),
               var request = AuthManager.shared.authorizedRequest(url: url, method: "POST") else {
             return
         }
@@ -92,12 +124,15 @@ class PushRegistryManager: NSObject, PKPushRegistryDelegate {
 
         do {
             let (data, resp) = try await URLSession.shared.data(for: request)
-            if let http = resp as? HTTPURLResponse {
-                print("🌐 registerDevice HTTP Status: \(http.statusCode)")
+            let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 {
+                AppLog.ok("PUSH-REGISTRACIA", ["typ": "voip"])
+            } else {
+                AppLog.error("PUSH-REGISTRACIA", ["typ": "voip", "status": status,
+                                                  "odpoved": String(data: data.prefix(200), encoding: .utf8)])
             }
-            print("📨 registerDevice Response:", String(data: data, encoding: .utf8) ?? "nil")
         } catch {
-            print("❌ registerDevice error: \(error.localizedDescription)")
+            AppLog.error("PUSH-REGISTRACIA", ["typ": "voip", "chyba": error.localizedDescription])
         }
     }
 }

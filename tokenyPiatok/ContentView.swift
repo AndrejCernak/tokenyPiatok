@@ -2,9 +2,13 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject private var auth: AuthManager
+    @ObservedObject private var pinManager = PinManager.shared
+    @Environment(\.scenePhase) private var scenePhase
     @State private var forceUpdateRequired = false
+    /// Súbory nazdieľané z inej appky, čakajúce na výber príjemcu.
+    @State private var shareItems: [ShareInboxItem] = []
 
-    private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
+    private let apiBase = AppConfig.apiBase
 
     var body: some View {
         ZStack {
@@ -23,16 +27,58 @@ struct ContentView: View {
                 if forceUpdateRequired {
                     ForceUpdateView()
                 }
+
+                // PIN zámok — nad celou appkou (hovory cez CallKit fungujú aj počas zámku)
+                if pinManager.isLocked {
+                    PinLockView()
+                        .zIndex(10)
+                        .transition(.opacity)
+                }
             } else {
                 // NEPRIHLÁSENÝ → login obrazovka
                 LoginView()
             }
         }
         .onAppear {
+            refreshShareState()
             Task { await checkForceUpdate() }
+            // Poistka: registráciu zariadenia obnov pri každom štarte appky,
+            // nie len pri zmene prihlásenia (server mohol o zariadenie prísť).
+            if auth.isLoggedIn {
+                Task { await retryVoipAndApnsTokens() }
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Odchod na pozadie sa len zaznamená; či sa bude pýtať PIN,
+            // rozhodne interval nastavený v Nastaveniach.
+            if phase == .background {
+                pinManager.appDidEnterBackground()
+            }
+            // Návrat do appky — mohol medzitým pribudnúť zdieľaný súbor
+            // alebo rozšírenie niečo odoslalo.
+            if phase == .active {
+                pinManager.appDidBecomeActive()
+                refreshShareState()
+            }
+        }
+        // Otvorenie zo Share rozšírenia (bfgclient://share).
+        .onOpenURL { url in
+            guard url.scheme == "bfgclient" else { return }
+            refreshShareState()
+        }
+        // Výber príjemcu sa neukáže cez PIN zámok — zdieľanie ho nesmie obísť.
+        .sheet(isPresented: Binding(
+            get: { !shareItems.isEmpty && auth.currentUser != nil && !pinManager.isLocked },
+            set: { if !$0 { shareItems = [] } }
+        )) {
+            if let user = auth.currentUser {
+                ShareInboxSheet(items: shareItems, user: user) { shareItems = [] }
+            }
         }
         .onChange(of: auth.currentUser) { _, newUser in
             if let user = newUser {
+                // Čerstvé prihlásenie heslom — netreba hneď pýtať aj PIN.
+                pinManager.unlock()
                 CallController.shared.bootstrap(
                     userId: user.email,
                     userName: user.fullName
@@ -48,6 +94,15 @@ struct ContentView: View {
         }
     }
 
+    /// Prevezme, čo spravilo Share rozšírenie: doplní odoslané správy do
+    /// histórie, načíta čakajúce súbory a obnoví preň zoznam kontaktov.
+    private func refreshShareState() {
+        guard let user = auth.currentUser else { return }
+        ShareInbox.mergeOutgoing(myEmail: user.email)
+        shareItems = ShareInbox.pending()
+        Task { await ShareInbox.refreshSharedConfig(user: user) }
+    }
+
     // MARK: - Force Update Check
 
     private func checkForceUpdate() async {
@@ -56,10 +111,19 @@ struct ContentView: View {
             return
         }
 
-        guard let (data, _) = try? await URLSession.shared.data(from: url) else {
-            print("❌ checkForceUpdate: Fetch failed")
-            return
+        // Retry 3× (napr. cold start bez siete)
+        var data: Data? = nil
+        for attempt in 1...3 {
+            if let (d, _) = try? await URLSession.shared.data(from: url) {
+                data = d
+                break
+            }
+            print("❌ checkForceUpdate: Fetch failed (attempt \(attempt)/3)")
+            if attempt < 3 {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+            }
         }
+        guard let data else { return }
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let message = json["message"] as? [String: Any],

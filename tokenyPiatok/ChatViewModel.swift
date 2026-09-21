@@ -7,26 +7,49 @@ final class ChatViewModel: ObservableObject {
     @Published var messages: [ChatMessage] = []
     @Published var inputText: String = ""
     @Published var editingMessageId: String? = nil // ✅ NEW: Track which message is being edited
+    @Published var errorMessage: String? = nil // Zobrazí sa v ChatView ako alert
+    /// Názov práve odosielaného súboru (nil = nič sa neodosiela) a jeho postup 0…1.
+    /// ChatView podľa toho zobrazuje pás s priebehom nad písacím poľom.
+    @Published var uploadingFilename: String? = nil
+    @Published var uploadProgress: Double = 0
 
     // MARK: - Private
     private let signaling = SignalingClient.shared
     private let otherUserId: String
     private let myUserId: String
     private let conversationId: String
+    /// Skupina, ak ide o skupinovú konverzáciu (1:1 chat má nil).
+    private let group: ChatGroup?
+    /// Komu správy posielať — v skupine všetkým členom okrem seba.
+    private var recipients: [String] {
+        group?.others(excluding: myUserId).map { $0.email } ?? [otherUserId]
+    }
+    /// Blokové observery sa cez removeObserver(self) NEodhlásia — bez tohto
+    /// zostávali visieť pri každom otvorení chatu a appka postupne spomaľovala.
+    private var observers: [NSObjectProtocol] = []
 
     // MARK: - Init
-    init(myUserId: String, otherUserId: String) {
+    convenience init(myUserId: String, otherUserId: String) {
+        self.init(myUserId: myUserId, otherUserId: otherUserId, group: nil)
+    }
+
+    /// Skupinová konverzácia.
+    convenience init(myUserId: String, group: ChatGroup) {
+        self.init(myUserId: myUserId, otherUserId: group.id, group: group)
+    }
+
+    private init(myUserId: String, otherUserId: String, group: ChatGroup?) {
         self.myUserId = myUserId
         self.otherUserId = otherUserId
-
-        let sorted = [myUserId, otherUserId].sorted()
-        self.conversationId = "chat-\(sorted[0])-\(sorted[1])"
+        self.group = group
+        self.conversationId = group.map { ConversationId.group($0.id) }
+            ?? ConversationId.direct(myUserId, otherUserId)
 
         // load local history
         self.messages = LocalChatStore.shared.load(conversationId: conversationId)
 
         // realtime messages
-        NotificationCenter.default.addObserver(
+        observers.append(NotificationCenter.default.addObserver(
             forName: .chatMessageReceived,
             object: nil,
             queue: .main
@@ -36,15 +59,13 @@ final class ChatViewModel: ObservableObject {
                 let msg = notification.object as? ChatMessage
             else { return }
 
-            let ids = [msg.from, msg.to].sorted()
-            let msgConversationId = "chat-\(ids[0])-\(ids[1])"
-            guard msgConversationId == self.conversationId else { return }
-
+            guard self.belongsHere(from: msg.from, to: msg.to, groupId: msg.groupId) else { return }
+            guard !self.messages.contains(where: { $0.id == msg.id }) else { return }
             self.messages.append(msg)
-        }
+        })
         
         // ✅ NEW: Listen for message edits
-        NotificationCenter.default.addObserver(
+        observers.append(NotificationCenter.default.addObserver(
             forName: NSNotification.Name("chatMessageEdited"),
             object: nil,
             queue: .main
@@ -57,10 +78,8 @@ final class ChatViewModel: ObservableObject {
                   let to = userInfo["to"] as? String
             else { return }
             
-            // ✅ FIX: Check if this edit belongs to this conversation
-            let ids = [from, to].sorted()
-            let msgConversationId = "chat-\(ids[0])-\(ids[1])"
-            guard msgConversationId == self.conversationId else { return }
+            guard self.belongsHere(from: from, to: to,
+                                   groupId: userInfo["groupId"] as? String) else { return }
             
             guard let index = self.messages.firstIndex(where: { $0.id == messageId }) else { return }
             
@@ -70,10 +89,10 @@ final class ChatViewModel: ObservableObject {
             self.messages[index] = updatedMsg
             
             LocalChatStore.shared.update(updatedMsg, conversationId: self.conversationId)
-        }
+        })
         
         // ✅ NEW: Listen for message deletes
-        NotificationCenter.default.addObserver(
+        observers.append(NotificationCenter.default.addObserver(
             forName: NSNotification.Name("chatMessageDeleted"),
             object: nil,
             queue: .main
@@ -85,10 +104,8 @@ final class ChatViewModel: ObservableObject {
                   let to = userInfo["to"] as? String
             else { return }
             
-            // ✅ FIX: Check if this delete belongs to this conversation
-            let ids = [from, to].sorted()
-            let msgConversationId = "chat-\(ids[0])-\(ids[1])"
-            guard msgConversationId == self.conversationId else { return }
+            guard self.belongsHere(from: from, to: to,
+                                   groupId: userInfo["groupId"] as? String) else { return }
             
             guard let index = self.messages.firstIndex(where: { $0.id == messageId }) else { return }
             
@@ -98,10 +115,10 @@ final class ChatViewModel: ObservableObject {
             self.messages[index] = deletedMsg
             
             LocalChatStore.shared.update(deletedMsg, conversationId: self.conversationId)
-        }
+        })
         
         // ✅ NEW: Listen for reactions
-        NotificationCenter.default.addObserver(
+        observers.append(NotificationCenter.default.addObserver(
             forName: NSNotification.Name("chatMessageReaction"),
             object: nil,
             queue: .main
@@ -113,10 +130,8 @@ final class ChatViewModel: ObservableObject {
                   let to = userInfo["to"] as? String
             else { return }
             
-            // ✅ FIX: Check if this reaction belongs to this conversation
-            let ids = [from, to].sorted()
-            let msgConversationId = "chat-\(ids[0])-\(ids[1])"
-            guard msgConversationId == self.conversationId else { return }
+            guard self.belongsHere(from: from, to: to,
+                                   groupId: userInfo["groupId"] as? String) else { return }
             
             guard let index = self.messages.firstIndex(where: { $0.id == messageId }) else { return }
             
@@ -130,11 +145,22 @@ final class ChatViewModel: ObservableObject {
             
             self.messages[index] = updatedMsg
             LocalChatStore.shared.update(updatedMsg, conversationId: self.conversationId)
-        }
+        })
     }
 
     deinit {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
         NotificationCenter.default.removeObserver(self)
+    }
+
+    /// Patrí správa do tejto konverzácie? Skupina sa rozlišuje podľa `groupId`,
+    /// 1:1 podľa dvojice odosielateľ/príjemca.
+    private func belongsHere(from: String, to: String, groupId: String?) -> Bool {
+        if let group {
+            return groupId == group.id
+        }
+        guard groupId == nil else { return false }
+        return ConversationId.direct(from, to) == conversationId
     }
 
     // MARK: - Reload local history
@@ -153,7 +179,12 @@ final class ChatViewModel: ObservableObject {
         // ✅ EDIT MODE: Update existing message
         if let editId = editingMessageId,
            let index = messages.firstIndex(where: { $0.id == editId }) {
-            
+
+            guard signaling.isConnected else {
+                errorMessage = "Nie si pripojený. Úprava sa neodoslala."
+                return
+            }
+
             var updatedMsg = messages[index]
             updatedMsg.content = text
             updatedMsg.isEdited = true
@@ -161,11 +192,12 @@ final class ChatViewModel: ObservableObject {
             messages[index] = updatedMsg
             LocalChatStore.shared.update(updatedMsg, conversationId: conversationId)
             
-            signaling.sendChatEdit(
-                to: otherUserId,
-                messageId: editId,
-                newContent: text
-            )
+            if let group {
+                signaling.sendGroupChatEdit(groupId: group.id, members: recipients,
+                                            messageId: editId, newContent: text)
+            } else {
+                signaling.sendChatEdit(to: otherUserId, messageId: editId, newContent: text)
+            }
             
             inputText = ""
             editingMessageId = nil
@@ -183,19 +215,24 @@ final class ChatViewModel: ObservableObject {
             timestamp: Date(),
             isMine: true,
             kind: .text,
-            filename: nil
+            filename: nil,
+            groupId: group?.id
         )
 
         messages.append(local)
         LocalChatStore.shared.append(local, conversationId: conversationId)
 
-        signaling.sendChatMessage(
-            to: otherUserId,
-            content: text,
-            messageId: messageId,
-            kind: "text",
-            filename: nil
-        )
+        if let group {
+            signaling.sendGroupChatMessage(
+                groupId: group.id, groupName: group.name, members: recipients,
+                content: text, messageId: messageId, kind: "text", filename: nil
+            )
+        } else {
+            signaling.sendChatMessage(
+                to: otherUserId, content: text, messageId: messageId,
+                kind: "text", filename: nil
+            )
+        }
 
         inputText = ""
     }
@@ -216,7 +253,12 @@ final class ChatViewModel: ObservableObject {
     // ✅ NEW: Delete message
     func deleteMessage(_ message: ChatMessage) {
         guard message.isMine else { return }
-        
+
+        guard signaling.isConnected else {
+            errorMessage = "Nie si pripojený. Správu sa nepodarilo vymazať."
+            return
+        }
+
         guard let index = messages.firstIndex(where: { $0.id == message.id }) else { return }
         
         var deletedMsg = messages[index]
@@ -226,10 +268,12 @@ final class ChatViewModel: ObservableObject {
         messages[index] = deletedMsg
         LocalChatStore.shared.update(deletedMsg, conversationId: conversationId)
         
-        signaling.sendChatDelete(
-            to: otherUserId,
-            messageId: message.id
-        )
+        if let group {
+            signaling.sendGroupChatDelete(groupId: group.id, members: recipients,
+                                          messageId: message.id)
+        } else {
+            signaling.sendChatDelete(to: otherUserId, messageId: message.id)
+        }
     }
     
     // ✅ NEW: Add reaction to message
@@ -248,11 +292,13 @@ final class ChatViewModel: ObservableObject {
         messages[index] = updatedMsg
         LocalChatStore.shared.update(updatedMsg, conversationId: conversationId)
         
-        signaling.sendChatReaction(
-            to: otherUserId,
-            messageId: message.id,
-            emoji: updatedMsg.reactions[myUserId] // nil if removed
-        )
+        let emojiToSend = updatedMsg.reactions[myUserId] // nil if removed
+        if let group {
+            signaling.sendGroupChatReaction(groupId: group.id, members: recipients,
+                                            messageId: message.id, emoji: emojiToSend)
+        } else {
+            signaling.sendChatReaction(to: otherUserId, messageId: message.id, emoji: emojiToSend)
+        }
     }
 
     // MARK: - Send FILE
@@ -271,10 +317,24 @@ final class ChatViewModel: ObservableObject {
                 }
             }
 
+            // Meno súboru sa číta pred `do`, aby bolo dostupné aj v `catch`
+            // pri zápise chyby do denníka.
+            let filename = fileURL.lastPathComponent
+
             do {
                 let data = try Data(contentsOf: fileURL)
-                let filename = fileURL.lastPathComponent
                 let contentType = fileURL.mimeType
+
+                await MainActor.run {
+                    self.uploadingFilename = filename
+                    self.uploadProgress = 0
+                }
+                defer {
+                    Task { @MainActor in
+                        self.uploadingFilename = nil
+                        self.uploadProgress = 0
+                    }
+                }
 
                 // 1️⃣ request presigned upload URL
                 let upload = try await requestUploadURL(
@@ -285,7 +345,10 @@ final class ChatViewModel: ObservableObject {
                 try await uploadToS3(
                     uploadUrl: upload.uploadUrl,
                     data: data,
-                    contentType: contentType
+                    contentType: contentType,
+                    onProgress: { [weak self] fraction in
+                        Task { @MainActor in self?.uploadProgress = fraction }
+                    }
                 )
 
                 let msg = ChatMessage(
@@ -296,7 +359,8 @@ final class ChatViewModel: ObservableObject {
                     timestamp: Date(),
                     isMine: true,
                     kind: .file,
-                    filename: filename
+                    filename: filename,
+                    groupId: group?.id
                 )
 
                 DispatchQueue.main.async {
@@ -304,16 +368,24 @@ final class ChatViewModel: ObservableObject {
                     LocalChatStore.shared.append(msg, conversationId: self.conversationId)
                 }
 
-                signaling.sendChatMessage(
-                    to: otherUserId,
-                    content: upload.key,          // ✅ AJ TU
-                    messageId: msg.id,
-                    kind: "file",
-                    filename: filename
-                )
+                if let group {
+                    signaling.sendGroupChatMessage(
+                        groupId: group.id, groupName: group.name, members: recipients,
+                        content: upload.key, messageId: msg.id, kind: "file", filename: filename
+                    )
+                } else {
+                    signaling.sendChatMessage(
+                        to: otherUserId, content: upload.key, messageId: msg.id,
+                        kind: "file", filename: filename
+                    )
+                }
 
             } catch {
-                print("❌ File send failed:", error)
+                AppLog.error("CHAT-SUBOR", ["komu": otherUserId, "subor": filename,
+                                            "chyba": error.localizedDescription])
+                await MainActor.run {
+                    self.errorMessage = "Súbor sa nepodarilo odoslať. Skontroluj pripojenie a skús znova."
+                }
             }
         }
     }
@@ -351,15 +423,20 @@ private extension ChatViewModel {
     func uploadToS3(
         uploadUrl: String,
         data: Data,
-        contentType: String
+        contentType: String,
+        onProgress: @escaping (Double) -> Void = { _ in }
     ) async throws {
 
         var req = URLRequest(url: URL(string: uploadUrl)!)
         req.httpMethod = "PUT"
         req.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        req.httpBody = data
 
-        let (_, response) = try await URLSession.shared.data(for: req)
+        // Telo ide cez `upload(from:)`, nie cez httpBody — inak systém neohlasuje
+        // priebeh a používateľ by pri veľkom súbore len čakal bez odozvy.
+        let progress = UploadProgressReporter(onProgress: onProgress)
+        let (_, response) = try await URLSession.shared.upload(
+            for: req, from: data, delegate: progress
+        )
 
         guard
             let http = response as? HTTPURLResponse,
@@ -367,5 +444,24 @@ private extension ChatViewModel {
         else {
             throw NSError(domain: "S3UploadFailed", code: 1)
         }
+    }
+}
+
+
+/// Hlási, koľko bajtov už odišlo — podklad pre ukazovateľ priebehu v chate.
+private final class UploadProgressReporter: NSObject, URLSessionTaskDelegate {
+    private let onProgress: (Double) -> Void
+
+    init(onProgress: @escaping (Double) -> Void) {
+        self.onProgress = onProgress
+    }
+
+    func urlSession(_ session: URLSession,
+                    task: URLSessionTask,
+                    didSendBodyData bytesSent: Int64,
+                    totalBytesSent: Int64,
+                    totalBytesExpectedToSend: Int64) {
+        guard totalBytesExpectedToSend > 0 else { return }
+        onProgress(min(1, Double(totalBytesSent) / Double(totalBytesExpectedToSend)))
     }
 }

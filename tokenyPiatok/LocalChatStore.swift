@@ -35,6 +35,10 @@ final class LocalChatStore {
 
     func append(_ message: ChatMessage, conversationId: String) {
         var all = load(conversationId: conversationId)
+        // Server prehráva nedoručené správy pri každom pripojení do miestnosti
+        // (teda aj na začiatku a konci každého hovoru). Bez tejto kontroly by
+        // sa tá istá správa v histórii objavila viackrát.
+        guard !all.contains(where: { $0.id == message.id }) else { return }
         all.append(message)
         save(all, conversationId: conversationId)
     }

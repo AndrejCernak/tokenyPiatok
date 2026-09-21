@@ -4,12 +4,13 @@ import WebRTC
 
 struct CallScreen: View {
     @ObservedObject private var controller = CallController.shared
+    @ObservedObject private var groupStore = GroupStore.shared
 
     @State private var callDuration: TimeInterval = 0
     @State private var callStartDate: Date? = nil
     @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     @State private var showAudioRoutePicker = false
-    @State private var isBluetoothEnabled = true
+    @State private var showAddParticipant = false
 
     private let accent = Color(red: 0.15, green: 0.85, blue: 0.46)
 
@@ -24,11 +25,24 @@ struct CallScreen: View {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     Button {
-                        NotificationCenter.default.post(
-                            name: NSNotification.Name("openChatWithUserId"),
-                            object: peerId
-                        )
-                        controller.showCallScreen = false
+                        if controller.participants.count > 1 {
+                            // Konferencia → spoločný skupinový chat všetkých účastníkov
+                            Task {
+                                if let group = await controller.ensureGroupForCurrentCall() {
+                                    controller.showCallScreen = false
+                                    NotificationCenter.default.post(
+                                        name: NSNotification.Name("openGroupChat"),
+                                        object: group.id
+                                    )
+                                }
+                            }
+                        } else {
+                            NotificationCenter.default.post(
+                                name: NSNotification.Name("openChatWithUserId"),
+                                object: peerId
+                            )
+                            controller.showCallScreen = false
+                        }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "message.fill")
@@ -67,35 +81,82 @@ struct CallScreen: View {
                 .padding(.top, 18)
                 .frame(maxWidth: .infinity, alignment: .center)
 
-                Spacer()
-
-                VStack(spacing: 14) {
-                    ZStack {
-                        Circle()
-                            .stroke(accent.opacity(0.9), lineWidth: 3)
-                            .frame(width: 126, height: 126)
-                            .shadow(color: accent.opacity(0.35), radius: 18, x: 0, y: 10)
-
-                        Circle()
-                            .fill(.white.opacity(0.10))
-                            .frame(width: 118, height: 118)
-
-                        Text(String(peerName.prefix(1)).uppercased())
-                            .font(.system(size: 54, weight: .bold, design: .rounded))
-                            .foregroundColor(.white.opacity(0.95))
-                    }
-
-                    Text(peerName)
-                        .font(.system(size: 30, weight: .semibold, design: .rounded))
-                        .foregroundColor(.white)
-
-                    Text(isCallActive ? "Hovor prebieha" : "Volanie…")
-                        .font(.system(.callout, design: .rounded))
-                        .foregroundColor(.white.opacity(0.75))
+                // Konferencia: názov skupiny a pod ním jej účastníci — nech je
+                // na prvý pohľad jasné, s kým človek hovorí.
+                if controller.participants.count > 1 {
+                    conferenceHeader()
                 }
-                .frame(maxWidth: .infinity, alignment: .center)
+
+                // Krátke info hlášky ("X je v inom hovore", "X opustil hovor"…)
+                if let info = controller.infoMessage {
+                    Text(info)
+                        .font(.system(.footnote, design: .rounded))
+                        .fontWeight(.semibold)
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+                        .padding(.top, 10)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
 
                 Spacer()
+
+                if controller.participants.count > 1 {
+                    conferenceGrid()
+                } else {
+                    // 1:1 — pôvodný vzhľad
+                    VStack(spacing: 14) {
+                        ZStack {
+                            Circle()
+                                .stroke(accent.opacity(0.9), lineWidth: 3)
+                                .frame(width: 126, height: 126)
+                                .shadow(color: accent.opacity(0.35), radius: 18, x: 0, y: 10)
+
+                            Circle()
+                                .fill(.white.opacity(0.10))
+                                .frame(width: 118, height: 118)
+
+                            Text(String(peerName.prefix(1)).uppercased())
+                                .font(.system(size: 54, weight: .bold, design: .rounded))
+                                .foregroundColor(.white.opacity(0.95))
+                        }
+
+                        Text(peerName)
+                            .font(.system(size: 30, weight: .semibold, design: .rounded))
+                            .foregroundColor(.white)
+
+                        Text(isCallActive ? "Hovor prebieha" : "Volanie…")
+                            .font(.system(.callout, design: .rounded))
+                            .foregroundColor(.white.opacity(0.75))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
+                }
+
+                Spacer()
+
+                // Pridať účastníka — samostatne nad lištou, aby zavesenie ostalo v strede
+                if isCallActive && controller.participants.count < 4 {
+                    Button {
+                        showAddParticipant = true
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "person.badge.plus")
+                                .font(.system(size: 15, weight: .semibold))
+                            Text("Pridať účastníka")
+                                .font(.system(.subheadline, design: .rounded))
+                                .fontWeight(.semibold)
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+                    }
+                    .padding(.bottom, 16)
+                    .transition(.scale.combined(with: .opacity))
+                }
 
                 GlassPill(cornerRadius: 28) {
                     HStack(spacing: 18) {
@@ -139,10 +200,14 @@ struct CallScreen: View {
                 .padding(.bottom, 34)
             }
         }
+        .animation(.easeInOut(duration: 0.25), value: controller.infoMessage)
+        .animation(.easeInOut(duration: 0.25), value: controller.participants)
+        .sheet(isPresented: $showAddParticipant) {
+            AddParticipantSheet()
+        }
         .sheet(isPresented: $showAudioRoutePicker) {
             AudioRoutePickerSheet(
                 currentRoute: getCurrentAudioRoute(),
-                isBluetoothEnabled: $isBluetoothEnabled,
                 onRouteSelected: { route in
                     setAudioRoute(route)
                     showAudioRoutePicker = false
@@ -247,10 +312,205 @@ struct CallScreen: View {
         }
     }
 
+    /// Hlavička konferencie: názov skupiny (ak konferencia zodpovedá existujúcej
+    /// skupine) a zoznam ľudí v nej.
+    @ViewBuilder
+    private func conferenceHeader() -> some View {
+        let me = UserDefaults.standard.string(forKey: "currentUserId") ?? ""
+        let everyone = Set(controller.participants.map { $0.id } + (me.isEmpty ? [] : [me]))
+        let title = groupStore.localGroup(members: everyone)?.name ?? "Konferenčný hovor"
+        let people = controller.participants.map { $0.name }.joined(separator: ", ")
+
+        VStack(spacing: 3) {
+            Text(title)
+                .font(.system(.title3, design: .rounded))
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+                .lineLimit(1)
+
+            if !people.isEmpty {
+                Text(people)
+                    .font(.system(.footnote, design: .rounded))
+                    .foregroundColor(.white.opacity(0.75))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 14)
+    }
+
     private func formatDuration(_ seconds: TimeInterval) -> String {
         let mins = Int(seconds) / 60
         let secs = Int(seconds) % 60
         return String(format: "%02d:%02d", mins, secs)
+    }
+
+    // MARK: - Konferencia: mriežka dlaždíc
+
+    /// Účastníci ako dlaždice 2 v rade. Šírka dlaždice sa počíta z reálnej šírky
+    /// displeja (GeometryReader), takže obsah nikdy nepretečie cez okraj — to bol
+    /// problém pri riadkoch cez celú šírku, ktoré si šírku „pýtali" samy.
+    @ViewBuilder
+    private func conferenceGrid() -> some View {
+        let people = controller.participants
+        let rowCount = (people.count + 1) / 2
+        let tileHeight: CGFloat = 128
+        let gap: CGFloat = 12
+
+        VStack(spacing: 10) {
+            Text("Konferencia · \(people.count + 1) účastníkov")
+                .font(.system(.callout, design: .rounded))
+                .foregroundColor(.white.opacity(0.75))
+
+            GeometryReader { geo in
+                let sideMargin: CGFloat = 24
+                let contentWidth = max(0, geo.size.width - sideMargin * 2)
+                let tileWidth = max(120, (contentWidth - gap) / 2)
+
+                VStack(spacing: gap) {
+                    ForEach(0..<rowCount, id: \.self) { row in
+                        HStack(spacing: gap) {
+                            ForEach(0..<2, id: \.self) { col in
+                                let index = row * 2 + col
+                                if index < people.count {
+                                    participantTile(people[index], width: tileWidth, height: tileHeight)
+                                }
+                            }
+                        }
+                        // Pevná šírka riadku: pri nepárnom počte sa posledná
+                        // dlaždica vycentruje, nikdy sa nič neroztiahne.
+                        .frame(width: contentWidth)
+                    }
+                }
+                .frame(width: geo.size.width)
+            }
+            .frame(height: CGFloat(rowCount) * tileHeight + CGFloat(max(0, rowCount - 1)) * gap)
+        }
+    }
+
+    @ViewBuilder
+    private func participantTile(_ p: CallParticipant, width: CGFloat, height: CGFloat) -> some View {
+        VStack(spacing: 8) {
+            ZStack {
+                Circle()
+                    .fill(.white.opacity(0.10))
+                    .frame(width: 54, height: 54)
+                Circle()
+                    .stroke(p.state == .connected ? accent.opacity(0.9) : .white.opacity(0.22),
+                            lineWidth: 2)
+                    .frame(width: 54, height: 54)
+                Text(String(p.name.prefix(1)).uppercased())
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.95))
+
+                if p.isMuted && p.state == .connected {
+                    Image(systemName: "mic.slash.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(5)
+                        .background(Circle().fill(Color.red.opacity(0.9)))
+                        .offset(x: 20, y: 20)
+                }
+            }
+
+            Text(p.name)
+                .font(.system(.subheadline, design: .rounded))
+                .fontWeight(.semibold)
+                .foregroundColor(.white)
+                .lineLimit(1)
+                .truncationMode(.tail)
+
+            HStack(spacing: 5) {
+                if p.state != .connected {
+                    ProgressView()
+                        .tint(.white.opacity(0.7))
+                        .scaleEffect(0.6)
+                }
+                Text(participantStateLabel(p.state))
+                    .font(.system(.caption2, design: .rounded))
+                    .foregroundColor(p.state == .connected ? accent : .white.opacity(0.6))
+                    .lineLimit(1)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(width: width, height: height)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(.white.opacity(0.10), lineWidth: 1)
+        )
+    }
+
+    private func participantStateLabel(_ state: ParticipantState) -> String {
+        switch state {
+        case .ringing: return "Zvoní…"
+        case .connecting: return "Pripája sa…"
+        case .connected: return "V hovore"
+        }
+    }
+}
+
+// MARK: - Pridanie účastníka počas hovoru
+
+struct AddParticipantSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var store = ContactsStore.shared
+    @ObservedObject private var controller = CallController.shared
+
+    private var available: [CallContact] {
+        let inCall = Set(controller.participants.map { $0.id })
+        let myId = UserDefaults.standard.string(forKey: "currentUserId") ?? ""
+        return store.contacts.filter { $0.hasVoip && !inCall.contains($0.id) && $0.id != myId }
+    }
+
+    var body: some View {
+        NavigationView {
+            Group {
+                if available.isEmpty {
+                    VStack(spacing: 10) {
+                        Image(systemName: "person.2.slash")
+                            .font(.largeTitle)
+                            .foregroundColor(.secondary)
+                        Text("Nikoho ďalšieho nemožno pridať")
+                            .foregroundColor(.secondary)
+                    }
+                } else {
+                    List(available) { contact in
+                        Button {
+                            let c = contact
+                            dismiss()
+                            Task {
+                                await CallController.shared.inviteParticipant(userId: c.id, name: c.name)
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.blue.opacity(0.12))
+                                        .frame(width: 40, height: 40)
+                                    Text(String(contact.name.prefix(1)).uppercased())
+                                        .font(.headline)
+                                        .foregroundColor(.blue)
+                                }
+                                Text(contact.name)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                Image(systemName: "phone.badge.plus")
+                                    .foregroundColor(.green)
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Pridať účastníka")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Zrušiť") { dismiss() }
+                }
+            }
+        }
     }
 }
 
@@ -370,7 +630,6 @@ enum AudioRoute: Identifiable, Equatable {
 
 struct AudioRoutePickerSheet: View {
     let currentRoute: AudioRoute
-    @Binding var isBluetoothEnabled: Bool
     let onRouteSelected: (AudioRoute) -> Void
 
     @State private var availableRoutes: [AudioRoute] = []

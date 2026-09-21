@@ -79,13 +79,23 @@ struct AdminView: View {
     @State private var searchText = ""
     @FocusState private var isSearchFocused: Bool
 
-    @Environment(\.openURL) private var openURL
-    @State private var exchangeLoading = false
 
     // Chat state
     @State private var showChat = false
     @State private var chatClientId: String?
     @State private var chatClientName: String?
+
+    @State private var showSettings = false
+    @State private var showConferencePicker = false
+    @State private var pendingConferenceCallees: [(id: String, name: String)] = []
+    @State private var openedGroupId: String?
+    @State private var showGroupCreator = false
+    /// Ktorú kategóriu zoznam práve ukazuje (Všetko / Klienti / Poradcovia / Skupiny).
+    @State private var listFilter: MainListFilter = .all
+    @ObservedObject private var groupStore = GroupStore.shared
+    /// Kedy sa naposledy ťahali ľudia — návrat do appky sa môže ohlásiť aj
+    /// niekoľkokrát za sebou a nemá zmysel zakaždým volať server.
+    @State private var lastPeopleRefresh = Date.distantPast
 
     @State private var isUserReady = false
     @State private var clientsLoaded = false
@@ -97,6 +107,11 @@ struct AdminView: View {
     }
 
     @AppStorage("unreadCountsData") private var unreadCountsData: Data = Data()
+    @AppStorage(MissedCallStore.storageKey) private var missedCallCountsData: Data = Data()
+
+    private var missedCallCounts: [String: Int] {
+        (try? JSONDecoder().decode([String: Int].self, from: missedCallCountsData)) ?? [:]
+    }
 
     private func normalizedId(_ id: String?) -> String {
         (id ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -159,9 +174,7 @@ struct AdminView: View {
         processPendingChatIfReady()
     }
 
-    private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
-    // Webová burza tokenov (Next.js).
-    private let burzaWebBase = "https://tokeny-fe.vercel.app"
+    private let apiBase = AppConfig.apiBase
 
     private var versionString: String {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -186,16 +199,20 @@ struct AdminView: View {
                             .font(.title2).bold()
                         Spacer()
                         
-                        Button(action: { openTokenExchangeEndpoint() }) {
-                            Image(systemName: "arrow.left.arrow.right")
+                        // Zakladanie skupiny je dole pri zozname skupín, kde skupiny
+                        // aj sú. Hore ostáva len konferenčný hovor.
+                        Button {
+                            showConferencePicker = true
+                        } label: {
+                            Image(systemName: "phone.fill")
                                 .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(.secondary)
                         }
-                        .disabled(exchangeLoading)
-                        .opacity(exchangeLoading ? 0.5 : 1)
+                        .disabled(callController.calling || callController.callActive)
+                        .opacity(callController.calling || callController.callActive ? 0.4 : 1)
 
-                        Button(action: { auth.signOut() }) {
-                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                        Button(action: { showSettings = true }) {
+                            Image(systemName: "gearshape.fill")
                                 .font(.system(size: 20, weight: .semibold))
                                 .foregroundStyle(.secondary)
                         }
@@ -234,6 +251,18 @@ struct AdminView: View {
                     .cornerRadius(12)
                     .padding(.horizontal)
 
+                    FilterChipsBar(
+                        options: [.all, .clients, .advisors, .groups],
+                        counts: [
+                            .clients: clientCount,
+                            .advisors: advisorCount,
+                            .groups: groupStore.groups.count
+                        ],
+                        selection: $listFilter
+                    )
+                    .padding(.top, 10)
+                    .padding(.bottom, 4)
+
                     Divider()
 
                     if isLoading {
@@ -251,45 +280,81 @@ struct AdminView: View {
                             searchText.isEmpty ||
                             $0.name.lowercased().contains(searchText.lowercased())
                         }
+                        let filteredGroups = groupStore.groups.filter {
+                            searchText.isEmpty ||
+                            $0.name.lowercased().contains(searchText.lowercased())
+                        }
+                        // Prepojení používatelia sú KLIENTI aj PORADCOVIA — rozlišuje
+                        // ich `type`. Bez toho filter „Poradcovia" ukazoval aj klientov.
+                        let connectedAdvisors = filteredUsers.filter { $0.type == "advisor" }
+                        // Klient, ktorý je zároveň v „Moji klienti", sa neopakuje.
+                        let connectedClients = filteredUsers.filter {
+                            $0.type != "advisor" && !myClientEmails.contains($0.email.lowercased())
+                        }
+                        // Prázdno = vo zvolenej kategórii nie je čo ukázať.
+                        let showsClients = listFilter.shows(.clients)
+                            && !(filteredClients.isEmpty && connectedClients.isEmpty)
+                        let showsAdvisors = listFilter.shows(.advisors) && !connectedAdvisors.isEmpty
+                        // Sekcia Skupiny sa ukáže vždy, keď ju filter zahŕňa — aj keď
+                        // je prázdna. Je v nej tlačidlo na založenie skupiny, takže bez
+                        // toho by sa prvá skupina nedala vytvoriť.
+                        let showsGroups = listFilter.shows(.groups)
+                        let hasAnyContent = showsClients || showsAdvisors || !filteredGroups.isEmpty
 
-                        if filteredClients.isEmpty && filteredUsers.isEmpty {
-                            Text("Žiadni klienti ani poradcovia na zobrazenie.")
+                        if !hasAnyContent && !showsGroups {
+                            Text(emptyListText)
                                 .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal, 32)
                                 .padding(.top, 40)
                             Spacer()
                         } else {
                             ScrollView {
                                 LazyVStack(spacing: 12) {
-                                    if !filteredUsers.isEmpty {
+                                    if showsAdvisors {
                                         Section {
-                                            ForEach(filteredUsers) { user in
+                                            ForEach(connectedAdvisors) { user in
                                                 connectedUserRow(user: user)
                                             }
+                                        } header: {
+                                            sectionHeader("Poradcovia", icon: "person.text.rectangle", color: .indigo)
                                         }
                                     }
-                                    if !filteredClients.isEmpty {
+                                    if showsGroups {
+                                        Section {
+                                            ForEach(filteredGroups) { g in
+                                                GroupRow(group: g) { openedGroupId = g.id }
+                                            }
+                                            if filteredGroups.isEmpty {
+                                                Text(searchText.isEmpty
+                                                     ? "Zatiaľ žiadne skupiny."
+                                                     : "Žiadna skupina nezodpovedá hľadaniu.")
+                                                    .font(.footnote)
+                                                    .foregroundStyle(.secondary)
+                                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                                    .padding(.horizontal)
+                                            }
+                                        } header: {
+                                            groupsSectionHeader
+                                        }
+                                    }
+                                    if showsClients {
                                         Section {
                                             ForEach(filteredClients) { c in
                                                 clientRow(client: c)
                                             }
-                                        } header: {
-                                            HStack {
-                                                Image(systemName: "person.fill")
-                                                    .foregroundColor(.green)
-                                                Text("Moji klienti")
-                                                    .font(.headline)
-                                                    .foregroundColor(.primary)
-                                                Spacer()
+                                            ForEach(connectedClients) { user in
+                                                connectedUserRow(user: user)
                                             }
-                                            .padding(.horizontal)
-                                            .padding(.top, 10)
-                                            .padding(.bottom, 5)
+                                        } header: {
+                                            sectionHeader("Moji klienti", icon: "person.fill", color: .green)
                                         }
                                     }
                                 }
                                 .padding(.horizontal)
                                 .padding(.top, 10)
                             }
+                            .refreshable { await reloadPeople(force: true) }
                         }
                     }
                 }
@@ -364,9 +429,19 @@ struct AdminView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 consumePendingChat()
+                // Vo Frappe mohol medzitým pribudnúť nový klient či poradca.
+                Task { await reloadPeople() }
             }
             .onReceive(NotificationCenter.default.publisher(for: .chatMessageReceived)) { notification in
                 guard let msg = notification.object as? ChatMessage else { return }
+                // Skupinová správa patrí skupine, nie súkromnej konverzácii
+                // s odosielateľom — inak by sa počítala na nesprávnom mieste.
+                if let gid = msg.groupId {
+                    if AppDelegate.currentOpenGroupId != gid {
+                        GroupUnreadStore.increment(for: gid)
+                    }
+                    return
+                }
                 let isChattingWithSender = showChat && (normalizedId(chatClientId) == normalizedId(msg.from))
                 if !isChattingWithSender {
                     incrementUnread(for: msg.from)
@@ -381,8 +456,45 @@ struct AdminView: View {
                     processPendingChatIfReady()
                 }
             }
-            .fullScreenCover(isPresented: $callController.showCallScreen) {
+            .fullScreenCover(item: $callController.callScreen) { _ in
                 CallScreen()
+            }
+            .sheet(isPresented: $showSettings) {
+                SettingsView()
+            }
+            .sheet(item: Binding(
+                get: { openedGroupId.map { OpenGroup(id: $0) } },
+                set: { openedGroupId = $0?.id }
+            )) { opened in
+                NavigationView {
+                    GroupChatScreen(myUserId: user.email, groupId: opened.id)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name("openGroupChat"))) { note in
+                if let gid = note.object as? String {
+                    Task {
+                        await groupStore.refresh()
+                        openedGroupId = gid
+                    }
+                }
+            }
+            .task { await groupStore.refresh() }
+            // Hovor spúšťame až v onDismiss — kým sa výber zatvára, systém by
+            // prezentáciu obrazovky hovoru zahodil a používateľ by nevidel nič.
+            .sheet(isPresented: $showGroupCreator) {
+                GroupCreatorSheet { groupId in
+                    openedGroupId = groupId
+                }
+            }
+            .sheet(isPresented: $showConferencePicker, onDismiss: {
+                let callees = pendingConferenceCallees
+                pendingConferenceCallees = []
+                guard !callees.isEmpty else { return }
+                Task { await callController.startConferenceCall(callees: callees) }
+            }) {
+                ConferencePickerSheet { callees in
+                    pendingConferenceCallees = callees
+                }
             }
             .alert("Hovor zlyhal", isPresented: $callController.showCallFailedAlert) {
                 Button("OK") {
@@ -391,19 +503,24 @@ struct AdminView: View {
             } message: {
                 Text(callController.callFailedReason ?? "Neznáma chyba")
             }
+            .alert("Účastník nezdvihol", isPresented: $callController.showUnansweredAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Skúste zavolať neskôr.")
+            }
             .sheet(isPresented: $showChat) {
                 if let clientId = chatClientId {
                     NavigationView {
                         ChatView(
                             myUserId: user.email,
                             otherUserId: clientId,
+                            peerName: chatClientName,
                             callActive: callController.isInCall,
                             onReturnToCall: {
                                 showChat = false
                                 callController.showCallScreen = true
                             }
                         )
-                        .navigationTitle(chatClientName ?? "Chat")
                         .toolbar {
                             ToolbarItem(placement: .navigationBarLeading) {
                                 Button("X") {
@@ -425,6 +542,67 @@ struct AdminView: View {
     // MARK: - Connected User Row
 
     @ViewBuilder
+    /// Nadpis sekcie v zozname (rovnaký vzhľad pre klientov, poradcov aj skupiny).
+    /// Hlavička sekcie Skupiny — na rozdiel od ostatných nesie aj tlačidlo
+    /// na založenie novej skupiny (predtým bolo hore v menu).
+    private var groupsSectionHeader: some View {
+        HStack {
+            Image(systemName: "person.3.fill").foregroundColor(.purple)
+            Text("Skupiny").font(.headline).foregroundColor(.primary)
+            Spacer()
+            Button {
+                showGroupCreator = true
+            } label: {
+                Label("Nová skupina", systemImage: "plus.circle.fill")
+                    .font(.subheadline.weight(.semibold))
+            }
+        }
+        .padding(.horizontal)
+        .padding(.top, 10)
+        .padding(.bottom, 5)
+    }
+
+    private func sectionHeader(_ title: String, icon: String, color: Color) -> some View {
+        HStack {
+            Image(systemName: icon).foregroundColor(color)
+            Text(title).font(.headline).foregroundColor(.primary)
+            Spacer()
+        }
+        .padding(.horizontal)
+        .padding(.top, 10)
+        .padding(.bottom, 5)
+    }
+
+    /// E-maily klientov zo sekcie „Moji klienti" — na odstránenie duplicít.
+    private var myClientEmails: Set<String> {
+        Set(clients.compactMap { $0.id?.lowercased() })
+    }
+
+    /// Počet do odznaku pri filtri „Klienti" (bez opakovaných).
+    private var clientCount: Int {
+        var emails = myClientEmails
+        for u in connectedUsers where u.type != "advisor" {
+            emails.insert(u.email.lowercased())
+        }
+        return emails.count
+    }
+
+    /// Počet do odznaku pri filtri „Poradcovia".
+    private var advisorCount: Int {
+        connectedUsers.filter { $0.type == "advisor" }.count
+    }
+
+    /// Hláška, keď vo zvolenej kategórii nič nie je.
+    private var emptyListText: String {
+        if !searchText.isEmpty { return "Hľadaniu nič nezodpovedá: \(searchText)" }
+        switch listFilter {
+        case .all: return "Žiadni klienti ani poradcovia na zobrazenie."
+        case .clients: return "Zatiaľ nemáte žiadnych klientov."
+        case .advisors: return "Nemáte priradených žiadnych poradcov."
+        case .groups: return "Zatiaľ nemáte žiadne skupiny."
+        }
+    }
+
     private func connectedUserRow(user: ConnectedUser) -> some View {
         HStack(spacing: 16) {
             ZStack {
@@ -485,6 +663,7 @@ struct AdminView: View {
 
             // 🔥 Call button — len volá CallController
             Button {
+                MissedCallStore.clear(for: user.email)
                 Task {
                     await callController.startOutgoingCall(
                         toUserId: user.email,
@@ -492,10 +671,20 @@ struct AdminView: View {
                     )
                 }
             } label: {
-                Image(systemName: "phone.fill")
-                    .foregroundColor(.white)
-                    .font(.system(size: 14, weight: .bold))
-                    .padding(12).background(whatsappGreen).clipShape(Circle())
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "phone.fill")
+                        .foregroundColor(.white)
+                        .font(.system(size: 14, weight: .bold))
+                        .padding(12).background(whatsappGreen).clipShape(Circle())
+
+                    if let missed = missedCallCounts[normalizedId(user.email)], missed > 0 {
+                        Text("\(missed)").font(.caption2).bold()
+                            .foregroundColor(.white)
+                            .frame(width: 18, height: 18)
+                            .background(Color.red).clipShape(Circle())
+                            .offset(x: 5, y: -5)
+                    }
+                }
             }
             .disabled(!user.has_voip || callController.calling || callController.callActive)
             .opacity(!user.has_voip ? 0.4 : 1.0)
@@ -567,6 +756,7 @@ struct AdminView: View {
             // 🔥 Call button
             Button {
                 guard let id = c.id else { return }
+                MissedCallStore.clear(for: id)
                 Task {
                     await callController.startOutgoingCall(
                         toUserId: id,
@@ -574,33 +764,26 @@ struct AdminView: View {
                     )
                 }
             } label: {
-                Image(systemName: "phone.fill")
-                    .foregroundColor(.white)
-                    .font(.system(size: 14, weight: .bold))
-                    .padding(12).background(whatsappGreen).clipShape(Circle())
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: "phone.fill")
+                        .foregroundColor(.white)
+                        .font(.system(size: 14, weight: .bold))
+                        .padding(12).background(whatsappGreen).clipShape(Circle())
+
+                    if let missed = missedCallCounts[normalizedId(c.id)], missed > 0 {
+                        Text("\(missed)").font(.caption2).bold()
+                            .foregroundColor(.white)
+                            .frame(width: 18, height: 18)
+                            .background(Color.red).clipShape(Circle())
+                            .offset(x: 5, y: -5)
+                    }
+                }
             }
             .disabled(c.devices.first?.voipToken == nil || callController.calling || callController.callActive)
             .opacity(c.devices.first?.voipToken == nil ? 0.4 : 1.0)
         }
         .padding()
         .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
-    }
-
-    // MARK: - Token Exchange
-
-    private func openTokenExchangeEndpoint() {
-        exchangeLoading = true
-        Task {
-            defer { exchangeLoading = false }
-            guard let jwt = auth.token else { return }
-            // Otvorí webovú burzu tokenov a odovzdá Frappe JWT cez /sso/callback.
-            guard var components = URLComponents(string: "\(burzaWebBase)/sso/callback") else { return }
-            components.queryItems = [URLQueryItem(name: "token", value: jwt)]
-
-            if let url = components.url {
-                await MainActor.run { openURL(url) }
-            }
-        }
     }
 
     // MARK: - Fetch Clients
@@ -687,11 +870,31 @@ struct AdminView: View {
         print("📧 [AdminView] Display name set to:", finalName)
     }
 
-    private func fetchClients() {
-        clientsLoaded = false
-        guard let url = URL(string: "\(apiBase).admin.list_clients") else { return }
-        isLoading = true
-        errorMessage = nil
+    /// Znovu natiahne ľudí z Frappe. Volá sa pri návrate do appky a pri
+    /// potiahnutí zoznamu nadol — inak by sa klient priradený vo Frappe
+    /// v appke neobjavil, kým sa obrazovka nenačíta odznova.
+    @MainActor
+    private func reloadPeople(force: Bool = false) async {
+        if !force, Date().timeIntervalSince(lastPeopleRefresh) < 5 { return }
+        lastPeopleRefresh = Date()
+        AppLog.info("LUDIA-REFRESH", ["kto": "poradca", "sposob": force ? "potiahnutie" : "návrat do appky"])
+        fetchClients(silent: true)
+        fetchConnectedUsers()
+        await groupStore.refresh()
+    }
+
+    private func fetchClients(silent: Bool = false) {
+        guard let url = URL(string: "\(apiBase).admin.list_clients") else {
+            AppLog.error("LUDIA-URL", ["endpoint": "admin.list_clients"])
+            return
+        }
+        // Tiché obnovenie beží na pozadí — bez preblikávania načítavania
+        // a bez zhodenia už zobrazeného zoznamu, keď zlyhá sieť.
+        if !silent {
+            clientsLoaded = false
+            isLoading = true
+            errorMessage = nil
+        }
 
         Task {
             guard let req = auth.authorizedRequest(url: url) else {
@@ -712,12 +915,22 @@ struct AdminView: View {
                     self.clients = decoded.message.clients.filter { $0.id != adminId }
                     self.isLoading = false
                     self.clientsLoaded = true
+                    ContactsStore.shared.merge(self.clients.compactMap { c in
+                        guard let id = c.id else { return nil }
+                        return CallContact(
+                            id: id,
+                            name: c.username ?? id,
+                            hasVoip: !(c.devices.first?.voipToken ?? "").isEmpty
+                        )
+                    })
                     processPendingChatIfReady()
                 }
             } catch {
-                print("❌ fetchClients ERROR:", error)
+                AppLog.error("LUDIA-CHYBA", ["endpoint": "admin.list_clients",
+                                             "tiche": silent ? "ano" : "nie",
+                                             "chyba": error.localizedDescription])
                 await MainActor.run {
-                    self.errorMessage = "Chyba načítania"
+                    if !silent { self.errorMessage = "Chyba načítania" }
                     self.isLoading = false
                     self.clientsLoaded = true
                 }
@@ -737,9 +950,13 @@ struct AdminView: View {
                 await MainActor.run {
                     let adminId = user.email
                     self.connectedUsers = decoded.message.users.filter { $0.email != adminId }
+                    ContactsStore.shared.merge(self.connectedUsers.map {
+                        CallContact(id: $0.email, name: $0.name, hasVoip: $0.has_voip)
+                    })
                 }
             } catch {
-                print("❌ fetchConnectedUsers ERROR:", error)
+                AppLog.error("LUDIA-CHYBA", ["endpoint": "auth.get_my_connected_users",
+                                             "chyba": error.localizedDescription])
             }
         }
     }

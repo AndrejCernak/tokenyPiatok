@@ -17,4 +17,20 @@ struct ChatMessage: Identifiable, Codable {
     var isEdited: Bool = false // ✅ NEW: Track if message was edited
     var isDeleted: Bool = false // ✅ NEW: Track if message was deleted
     var reactions: [String: String] = [:] // ✅ NEW: userId -> emoji
+    /// Skupinová správa — id skupiny, do ktorej patrí (1:1 chat má nil).
+    var groupId: String? = nil
+    /// Meno odosielateľa, aby sa v skupine dalo zobraziť pri bubline.
+    var senderName: String? = nil
+}
+
+/// Identifikátor konverzácie v lokálnej histórii.
+/// 1:1 = dvojica e-mailov, skupina = jej id.
+enum ConversationId {
+    static func direct(_ a: String, _ b: String) -> String {
+        let ids = [a, b].sorted()
+        return "chat-\(ids[0])-\(ids[1])"
+    }
+    static func group(_ groupId: String) -> String {
+        "group-\(groupId)"
+    }
 }

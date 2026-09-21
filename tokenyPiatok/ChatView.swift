@@ -14,16 +14,26 @@
         @State private var showFilePicker = false
         @State private var pendingFileURL: URL? = nil
         @State private var showFilePreview = false
-        @State private var isSendingFile = false
         @State private var selectedPhoto: PhotosPickerItem? = nil
-        @State private var pendingMediaURL: URL? = nil
-        @State private var showMediaPreview: Bool = false
+        /// Médium čakajúce na odoslanie. Sheet ho dostáva cez `.sheet(item:)`, takže
+        /// obsah sa vytvára až s hotovou hodnotou — nemôže sa stať, že sa náhľad
+        /// otvorí prázdny („Nie je zvolený žiaden súbor") kým sa stav dopropaguje.
+        struct PendingMedia: Identifiable {
+            let url: URL
+            var id: String { url.absoluteString }
+        }
+        @State private var pendingMedia: PendingMedia? = nil
+        /// Dočasné odloženie fotky z fotoaparátu, kým sa jeho obrazovka zavrie.
+        @State private var capturedPhotoURL: URL? = nil
         
         // ✅ Track keyboard focus
         @FocusState private var isInputFieldFocused: Bool
         
         // ✅ PhotosPicker state
         @State private var showPhotoPicker = false
+
+        // 📷 Fotoaparát priamo v chate
+        @State private var showCamera = false
         
         // ✅ NEW: Track selected message for reactions
         @State private var selectedMessageForReactions: ChatMessage? = nil
@@ -93,9 +103,16 @@
             throw NSError(domain: "PhotoPick", code: -1, userInfo: [NSLocalizedDescriptionKey: "Unable to load picked photo/video"])
         }
 
-        init(myUserId: String, otherUserId: String, callActive: Bool = false, onReturnToCall: (() -> Void)? = nil) {
+        /// Skupina, ak ide o skupinovú konverzáciu (1:1 chat má nil).
+        private let group: ChatGroup?
+        /// Meno človeka v 1:1 chate — zobrazuje sa v hlavičke namiesto „Chat".
+        private let peerName: String?
+
+        init(myUserId: String, otherUserId: String, peerName: String? = nil, callActive: Bool = false, onReturnToCall: (() -> Void)? = nil) {
             self.myUserId = myUserId
             self.otherUserId = otherUserId
+            self.peerName = peerName
+            self.group = nil
             self.callActive = callActive
             self.onReturnToCall = onReturnToCall
 
@@ -107,20 +124,71 @@
             )
         }
 
+        /// Skupinový chat.
+        init(myUserId: String, group: ChatGroup, callActive: Bool = false, onReturnToCall: (() -> Void)? = nil) {
+            self.myUserId = myUserId
+            self.otherUserId = group.id
+            self.peerName = nil
+            self.group = group
+            self.callActive = callActive
+            self.onReturnToCall = onReturnToCall
+
+            _vm = StateObject(
+                wrappedValue: ChatViewModel(myUserId: myUserId, group: group)
+            )
+        }
+
         private var chatRoomId: String {
             let sorted = [myUserId, otherUserId].sorted()
             return "chat-\(sorted[0])-\(sorted[1])"
         }
         
-        private func reloadFromLocalAndScroll(_ proxy: ScrollViewProxy?) {
-            // Try to pull from LocalChatStore if available
-            let ids = [myUserId, otherUserId].sorted()
-            let conversationId = "chat-\(ids[0])-\(ids[1])"
-            if let store = LocalChatStore.shared as Any?, let getter = (store as? AnyObject) {
-                // Best-effort: ChatViewModel should already observe store; if not, try notify via NotificationCenter
-                NotificationCenter.default.post(name: .chatMessageReceived, object: nil)
+        /// Hlavička konverzácie: v 1:1 meno človeka, v skupine názov skupiny
+        /// a pod ním jej členovia — nech je vidieť, komu sa píše.
+        @ViewBuilder
+        private func chatHeader() -> some View {
+            if let group {
+                let others = group.others(excluding: myUserId).map { $0.name }
+                VStack(spacing: 1) {
+                    Text(group.name)
+                        .font(.headline)
+                        .lineLimit(1)
+                    if !others.isEmpty {
+                        Text(others.joined(separator: ", "))
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .frame(maxWidth: 260)
+            } else {
+                Text(peerName ?? otherUserId)
+                    .font(.headline)
+                    .lineLimit(1)
             }
-            if let proxy = proxy { self.scrollToBottom(proxy, animated: false) }
+        }
+
+        /// V skupine zobrazíme nad bublinou meno odosielateľa (pri 1:1 netreba).
+        private func senderName(for message: ChatMessage) -> String? {
+            guard let group, !message.isMine else { return nil }
+            if let member = group.members.first(where: {
+                $0.email.caseInsensitiveCompare(message.from) == .orderedSame
+            }) {
+                return member.name
+            }
+            if let contact = ContactsStore.shared.contacts.first(where: {
+                $0.id.caseInsensitiveCompare(message.from) == .orderedSame
+            }) {
+                return contact.name
+            }
+            return message.from.components(separatedBy: "@").first
+        }
+
+        private func reloadFromLocalAndScroll(_ proxy: ScrollViewProxy?) {
+            // ChatViewModel drží históriu sám — stačí ho šťuchnúť a odscrollovať dole.
+            NotificationCenter.default.post(name: .chatMessageReceived, object: nil)
+            if let proxy { self.scrollToBottom(proxy, animated: false) }
         }
 
         var body: some View {
@@ -152,7 +220,8 @@
                                                 selectedMessageForReactions = msg
                                             }
                                         },
-                                        isReactionOverlayActive: selectedMessageForReactions?.id == msg.id
+                                        isReactionOverlayActive: selectedMessageForReactions?.id == msg.id,
+                                        senderName: senderName(for: msg)
                                     )
                                     .id(msg.id)
                                 }
@@ -217,6 +286,41 @@
                             .padding(.top, 8)
                         }
                         
+                        // Odosielanie súboru — pokiaľ beží, používateľ vidí, čo sa deje.
+                        if let uploading = vm.uploadingFilename {
+                            HStack(spacing: 10) {
+                                Image(systemName: "arrow.up.doc.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.green)
+
+                                VStack(alignment: .leading, spacing: 5) {
+                                    HStack(spacing: 6) {
+                                        Text(uploading)
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .truncationMode(.middle)
+                                        Spacer(minLength: 4)
+                                        Text("\(Int(vm.uploadProgress * 100)) %")
+                                            .font(.caption2.weight(.bold))
+                                            .foregroundColor(.secondary)
+                                            .monospacedDigit()
+                                    }
+                                    ProgressView(value: vm.uploadProgress)
+                                        .progressViewStyle(.linear)
+                                        .tint(.green)
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color.green.opacity(0.10))
+                            )
+                            .padding(.horizontal, 12)
+                            .padding(.top, 8)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
+
                         HStack(spacing: 10) {
                             // 📎 WhatsApp-style "+" button with menu
                             Menu {
@@ -225,11 +329,20 @@
                                 } label: {
                                     Label("Dokument", systemImage: "doc.fill")
                                 }
-                                
+
                                 Button {
                                     showPhotoPicker = true
                                 } label: {
                                     Label("Foto & Video", systemImage: "photo.fill")
+                                }
+
+                                if CameraPicker.isAvailable {
+                                    Button {
+                                        capturedPhotoURL = nil
+                                        showCamera = true
+                                    } label: {
+                                        Label("Odfotiť", systemImage: "camera.fill")
+                                    }
                                 }
                             } label: {
                                 Image(systemName: "plus")
@@ -239,9 +352,9 @@
                                     .background(Color.blue)
                                     .clipShape(Circle())
                             }
-                            
+
                             // WhatsApp-style input field with rounded corners
-                            HStack(spacing: 8) {
+                            HStack(spacing: 10) {
                                 TextField("Napíš správu…", text: $vm.inputText, axis: .vertical)
                                     .lineLimit(1...5)
                                     .textInputAutocapitalization(.sentences)
@@ -249,7 +362,7 @@
                                     .focused($isInputFieldFocused)
                                     .padding(.vertical, 10)
                                     .padding(.leading, 4)
-                                
+
                                 // ✅ Keyboard dismiss button (shown when keyboard is up)
                                 if isInputFieldFocused {
                                     Button {
@@ -259,6 +372,21 @@
                                             .font(.system(size: 16, weight: .medium))
                                             .foregroundColor(.secondary)
                                     }
+                                    .transition(.scale.combined(with: .opacity))
+                                }
+
+                                // 📷 Fotoaparát — v poli pre správu, mizne pri písaní
+                                if CameraPicker.isAvailable && vm.inputText.isEmpty {
+                                    Button {
+                                        isInputFieldFocused = false
+                                        capturedPhotoURL = nil
+                                        showCamera = true
+                                    } label: {
+                                        Image(systemName: "camera.fill")
+                                            .font(.system(size: 17, weight: .medium))
+                                            .foregroundColor(.secondary)
+                                    }
+                                    .accessibilityLabel("Odfotiť")
                                     .transition(.scale.combined(with: .opacity))
                                 }
                             }
@@ -289,6 +417,7 @@
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .animation(.easeInOut(duration: 0.2), value: isInputFieldFocused)
+                        .animation(.easeInOut(duration: 0.2), value: vm.inputText.isEmpty)
                     }
                     .background(.ultraThinMaterial)
                     .overlay(Divider(), alignment: .top)
@@ -337,10 +466,36 @@
                     .animation(.easeInOut, value: hasActiveCall)
                 }
             }
-            .navigationTitle("Chat")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) { chatHeader() }
+            }
+            // ✅ Chybové hlásenia z ChatViewModel (napr. zlyhaný upload súboru)
+            .alert("Chyba", isPresented: Binding(
+                get: { vm.errorMessage != nil },
+                set: { if !$0 { vm.errorMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) { vm.errorMessage = nil }
+            } message: {
+                Text(vm.errorMessage ?? "")
+            }
             // ✅ PhotosPicker for gallery/video selection
             .photosPicker(isPresented: $showPhotoPicker, selection: $selectedPhoto, matching: .any(of: [.images, .videos]), photoLibrary: .shared())
+            // 📷 Fotoaparát — po odfotení sa fotka zobrazí v tom istom náhľade ako z galérie.
+            // Náhľad otvárame až v onDismiss, keď je fotoaparát naozaj zavretý (inak sa sheet nezobrazí).
+            .fullScreenCover(isPresented: $showCamera, onDismiss: {
+                // Náhľad otvárame až po zatvorení fotoaparátu — a rovno s URL,
+                // takže sheet nikdy nedostane prázdnu hodnotu.
+                if let url = capturedPhotoURL {
+                    capturedPhotoURL = nil
+                    pendingMedia = PendingMedia(url: url)
+                }
+            }) {
+                CameraPicker { url in
+                    capturedPhotoURL = url
+                }
+                .ignoresSafeArea()
+            }
             // ✅ Reaction picker sheet
             .sheet(isPresented: $showReactionPicker) {
                 AllEmojisPickerView(onSelect: { emoji in
@@ -362,17 +517,36 @@
                 
                 vm.reloadFromLocalStore()
                 connectToChat() // Toto teraz skontroluje callActive pred prepnutím
-                
+
+                // Tento chat je otvorený → potlač banner pushu pre neho (server ho posiela vždy)
+                // a označ konverzáciu za prečítanú, nech badge na ikone klesne o jej neprečítané.
+                AppDelegate.currentOpenChatUserId = otherUserId
+                if let group {
+                    AppDelegate.currentOpenGroupId = group.id
+                    GroupUnreadStore.clear(for: group.id)
+                    // Server počíta neprečítané skupiny pod kľúčom „group:<id>" —
+                    // otvorením chatu ich zhodíme aj z čísla na ikone appky.
+                    AppDelegate.markChatRead(with: "group:\(group.id)")
+                } else {
+                    AppDelegate.markChatRead(with: otherUserId)
+                }
+
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     // Nudge scroll after initial layout
                     NotificationCenter.default.post(name: .chatMessageReceived, object: nil)
                 }
-                
+
                 print("✅ [ChatView] onAppear complete")
             }
             .onDisappear {
                 // Signaling sa spravuje sám (idle miestnosť pre chat, callId počas
                 // hovoru). ChatView už miestnosti nerieši.
+                if AppDelegate.currentOpenChatUserId == otherUserId {
+                    AppDelegate.currentOpenChatUserId = nil
+                }
+                if let group, AppDelegate.currentOpenGroupId == group.id {
+                    AppDelegate.currentOpenGroupId = nil
+                }
             }
             .onChange(of: selectedPhoto) { newItem in
                 guard let item = newItem else { return }
@@ -381,8 +555,7 @@
                         let fileURL = try await exportPickedImageURL(from: item)
                         await MainActor.run {
                             // Store and show media preview sheet instead of sending immediately
-                            pendingMediaURL = fileURL
-                            showMediaPreview = true
+                            pendingMedia = PendingMedia(url: fileURL)
                             selectedPhoto = nil
                         }
                     } catch {
@@ -408,22 +581,7 @@
             .sheet(isPresented: $showFilePreview) {
                 NavigationStack {
                     if let url = pendingFileURL {
-                        ZStack {
-                            SecurityScopedPreview(url: url)
-                            if isSendingFile {
-                                Color.black.opacity(0.2).ignoresSafeArea()
-                                VStack(spacing: 12) {
-                                    ProgressView("Posiela sa…")
-                                        .progressViewStyle(.circular)
-                                    Text("Prosím počkajte")
-                                        .font(.footnote)
-                                        .foregroundColor(.secondary)
-                                }
-                                .padding(20)
-                                .background(.ultraThinMaterial)
-                                .cornerRadius(14)
-                            }
-                        }
+                        SecurityScopedPreview(url: url)
                         .navigationTitle(url.lastPathComponent)
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
@@ -432,32 +590,19 @@
                                     pendingFileURL = nil
                                     showFilePreview = false
                                 }
-                                .disabled(isSendingFile)
                             }
                             ToolbarItem(placement: .confirmationAction) {
                                 Button {
-                                    guard !isSendingFile else { return }
-                                    isSendingFile = true
                                     if let urlToSend = pendingFileURL {
-                                        // If sendFile is synchronous, we dismiss immediately after.
                                         vm.sendFile(urlToSend, needsSecurityScope: true)
                                     }
-                                    // Simulate async UI handoff; ensure UI dismiss happens on main queue.
-                                    DispatchQueue.main.async {
-                                        pendingFileURL = nil
-                                        showFilePreview = false
-                                        isSendingFile = false
-                                    }
+                                    // Náhľad zatvoríme hneď — priebeh nahrávania sa
+                                    // ďalej ukazuje priamo v chate nad písacím poľom.
+                                    pendingFileURL = nil
+                                    showFilePreview = false
                                 } label: {
-                                    HStack {
-                                        if isSendingFile {
-                                            ProgressView()
-                                                .progressViewStyle(.circular)
-                                        }
-                                        Text("Poslať")
-                                    }
+                                    Text("Poslať")
                                 }
-                                .disabled(isSendingFile)
                             }
                         }
                     } else {
@@ -466,33 +611,22 @@
                     }
                 }
             }
-            .sheet(isPresented: $showMediaPreview) {
+            .sheet(item: $pendingMedia) { media in
                 NavigationStack {
-                    if let url = pendingMediaURL {
-                        MediaPreviewView(url: url)
-                            .navigationTitle(url.lastPathComponent)
-                            .navigationBarTitleDisplayMode(.inline)
-                            .toolbar {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("Zrušiť") {
-                                        pendingMediaURL = nil
-                                        showMediaPreview = false
-                                    }
-                                }
-                                ToolbarItem(placement: .confirmationAction) {
-                                    Button("Poslať") {
-                                        if let urlToSend = pendingMediaURL {
-                                            vm.sendFile(urlToSend)
-                                        }
-                                        pendingMediaURL = nil
-                                        showMediaPreview = false
-                                    }
+                    MediaPreviewView(url: media.url)
+                        .navigationTitle(media.url.lastPathComponent)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Zrušiť") { pendingMedia = nil }
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Poslať") {
+                                    vm.sendFile(media.url)
+                                    pendingMedia = nil
                                 }
                             }
-                    } else {
-                        Text("Nie je zvolený žiaden súbor")
-                            .padding()
-                    }
+                        }
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -915,21 +1049,7 @@
         }
     }
 
-    #if canImport(SwiftUI)
-    import SwiftUI
-    #endif
 
-    #if canImport(UIKit)
-    extension ImageRenderer {
-        var uiImage: UIImage? {
-            #if os(iOS) || os(tvOS) || os(visionOS)
-            return uiImage
-            #else
-            return nil
-            #endif
-        }
-    }
-    #endif
 
 
 

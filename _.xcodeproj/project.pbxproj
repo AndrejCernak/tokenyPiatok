@@ -7,11 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		62BA0586304F0FDC00DCE00A /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 62BA057C304F0FDC00DCE00A /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7B719DD72E745E7C000B7361 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7B719DD62E745E7C000B7361 /* WebRTC */; };
 		7BDF153E2ECCE16C00C81E6F /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7BDF15372ECCE16C00C81E6F /* WebRTC */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		62BA0584304F0FDC00DCE00A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B719DA32E745E55000B7361 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 62BA057B304F0FDC00DCE00A;
+			remoteInfo = ShareExtension;
+		};
 		7B719DB92E745E58000B7361 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 7B719DA32E745E55000B7361 /* Project object */;
@@ -28,7 +36,22 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		62BA0587304F0FDC00DCE00A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				62BA0586304F0FDC00DCE00A /* ShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		62BA057C304F0FDC00DCE00A /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DAB2E745E55000B7361 /* tokenyPiatok.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = tokenyPiatok.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = tokenyPiatokUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -37,6 +60,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		62BA058B304F0FDC00DCE00A /* Exceptions for "ShareExtension" folder in "ShareExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 62BA057B304F0FDC00DCE00A /* ShareExtension */;
+		};
 		7B719DE22E746F4F000B7361 /* Exceptions for "tokenyPiatok" folder in "tokenyPiatok" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -71,6 +101,14 @@
 /* End PBXFileSystemSynchronizedGroupBuildPhaseMembershipExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		62BA057D304F0FDC00DCE00A /* ShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				62BA058B304F0FDC00DCE00A /* Exceptions for "ShareExtension" folder in "ShareExtension" target */,
+			);
+			path = ShareExtension;
+			sourceTree = "<group>";
+		};
 		7B719DAD2E745E55000B7361 /* tokenyPiatok */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -95,6 +133,13 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		62BA0579304F0FDC00DCE00A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7B719DA82E745E55000B7361 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -135,6 +180,7 @@
 				7B719DBB2E745E58000B7361 /* tokenyPiatokTests */,
 				7B719DC52E745E58000B7361 /* tokenyPiatokUITests */,
 				7BDF15452ECCE16C00C81E6F /* tokenyPiatok copy-Info.plist */,
+				62BA057D304F0FDC00DCE00A /* ShareExtension */,
 				7B719DAC2E745E55000B7361 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -146,6 +192,7 @@
 				7B719DB82E745E58000B7361 /* tokenyPiatokTests.xctest */,
 				7B719DC22E745E58000B7361 /* tokenyPiatokUITests.xctest */,
 				7BDF15432ECCE16C00C81E6F /* tokenyPiatok copy.app */,
+				62BA057C304F0FDC00DCE00A /* ShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -153,6 +200,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		62BA057B304F0FDC00DCE00A /* ShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 62BA058A304F0FDC00DCE00A /* Build configuration list for PBXNativeTarget "ShareExtension" */;
+			buildPhases = (
+				62BA0578304F0FDC00DCE00A /* Sources */,
+				62BA0579304F0FDC00DCE00A /* Frameworks */,
+				62BA057A304F0FDC00DCE00A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				62BA057D304F0FDC00DCE00A /* ShareExtension */,
+			);
+			name = ShareExtension;
+			packageProductDependencies = (
+			);
+			productName = ShareExtension;
+			productReference = 62BA057C304F0FDC00DCE00A /* ShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		7B719DAA2E745E55000B7361 /* tokenyPiatok */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7B719DCC2E745E58000B7361 /* Build configuration list for PBXNativeTarget "tokenyPiatok" */;
@@ -229,10 +298,12 @@
 				7BDF153B2ECCE16C00C81E6F /* Sources */,
 				7BDF153C2ECCE16C00C81E6F /* Frameworks */,
 				7BDF153F2ECCE16C00C81E6F /* Resources */,
+				62BA0587304F0FDC00DCE00A /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				62BA0585304F0FDC00DCE00A /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7B719DAD2E745E55000B7361 /* tokenyPiatok */,
@@ -252,9 +323,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1640;
+				LastSwiftUpdateCheck = 2650;
 				LastUpgradeCheck = 1640;
 				TargetAttributes = {
+					62BA057B304F0FDC00DCE00A = {
+						CreatedOnToolsVersion = 26.5;
+					};
 					7B719DAA2E745E55000B7361 = {
 						CreatedOnToolsVersion = 16.4;
 					};
@@ -273,6 +347,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				sk,
 				Base,
 			);
 			mainGroup = 7B719DA22E745E55000B7361;
@@ -289,11 +364,19 @@
 				7B719DB72E745E58000B7361 /* tokenyPiatokTests */,
 				7B719DC12E745E58000B7361 /* tokenyPiatokUITests */,
 				7BDF15362ECCE16C00C81E6F /* tokenyPiatok copy */,
+				62BA057B304F0FDC00DCE00A /* ShareExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		62BA057A304F0FDC00DCE00A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7B719DA92E745E55000B7361 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -325,6 +408,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		62BA0578304F0FDC00DCE00A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		7B719DA72E745E55000B7361 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -356,6 +446,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		62BA0585304F0FDC00DCE00A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 62BA057B304F0FDC00DCE00A /* ShareExtension */;
+			targetProxy = 62BA0584304F0FDC00DCE00A /* PBXContainerItemProxy */;
+		};
 		7B719DBA2E745E58000B7361 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 7B719DAA2E745E55000B7361 /* tokenyPiatok */;
@@ -369,6 +464,68 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		62BA0588304F0FDC00DCE00A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R372RXCKY4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ShareExtension;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client.dev.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		62BA0589304F0FDC00DCE00A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExtension/ShareExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = R372RXCKY4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ShareExtension/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ShareExtension;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.5;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client.dev.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		7B719DCA2E745E58000B7361 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -496,16 +653,15 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				DEVELOPMENT_TEAM = R372RXCKY4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = tokenyPiatok/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Prístup ku kamere je potrebný, aby ste mohli odfotiť a odoslať fotku v chate.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -517,11 +673,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.9;
-				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				MARKETING_VERSION = 3.4;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "dev-profil";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -535,16 +690,14 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				DEVELOPMENT_TEAM = R372RXCKY4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = tokenyPiatok/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Prístup ku kamere je potrebný, aby ste mohli odfotiť a odoslať fotku v chate.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -556,11 +709,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.9;
-				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok1;
+				MARKETING_VERSION = 3.4;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = TokenyProfil1;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -644,17 +796,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				CODE_SIGN_ENTITLEMENTS = "tokenyPiatok/tokenyPiatok copy.entitlements";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 23;
+				DEVELOPMENT_TEAM = R372RXCKY4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "tokenyPiatok copy-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Prístup ku kamere je potrebný, aby ste mohli odfotiť a odoslať fotku v chate.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -667,10 +818,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = devprofil2;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -682,18 +832,16 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = tokenyPiatok/tokenyPiatok.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "tokenyPiatok/tokenyPiatok copy.entitlements";
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 2;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = Y6K3D5BQ85;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 23;
+				DEVELOPMENT_TEAM = R372RXCKY4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "tokenyPiatok copy-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Babylo Client Services";
-				INFOPLIST_KEY_NSCameraUsageDescription = "This app requires access to the camera to allow you to make video calls with your consultant";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Prístup ku kamere je potrebný, aby ste mohli odfotiť a odoslať fotku v chate.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "This app requires access to the microphone to allow you to make voice calls with your consultant";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "We save images you download from chat to your Photos library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -706,10 +854,9 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.focushub.tokenyPiatok.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = sk.bcs.client.dev;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = devprofil2;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -719,6 +866,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		62BA058A304F0FDC00DCE00A /* Build configuration list for PBXNativeTarget "ShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				62BA0588304F0FDC00DCE00A /* Debug */,
+				62BA0589304F0FDC00DCE00A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		7B719DA62E745E55000B7361 /* Build configuration list for PBXProject "_" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

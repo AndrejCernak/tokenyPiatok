@@ -21,7 +21,7 @@ final class AuthManager: ObservableObject {
 
     private(set) var token: String?
 
-    private let apiBase = "https://bcservices.f.frappe.cloud/api/method/bcservices.api"
+    private let apiBase = AppConfig.apiBase
 
     private let keychainTokenKey = "bcs_jwt_token"
     private let userDefaultsUserKey = "bcs_auth_user"
@@ -74,13 +74,25 @@ final class AuthManager: ObservableObject {
             "password": password
         ])
 
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await URLSession.shared.data(for: req)
+        } catch {
+            // Heslo sa do denníka nikdy nezapisuje, len e-mail a dôvod.
+            AppLog.error("AUTH-LOGIN-FAIL", ["email": email, "dovod": "sieť",
+                                             "chyba": error.localizedDescription])
+            throw error
+        }
 
         guard let http = response as? HTTPURLResponse else {
+            AppLog.error("AUTH-LOGIN-FAIL", ["email": email, "dovod": "neplatná odpoveď servera"])
             throw AuthError.badResponse
         }
 
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            AppLog.error("AUTH-LOGIN-FAIL", ["email": email, "status": http.statusCode,
+                                             "dovod": "odpoveď sa nedá prečítať"])
             throw AuthError.badResponse
         }
 
@@ -89,6 +101,8 @@ final class AuthManager: ObservableObject {
             let serverMsg = (json["message"] as? String)
                 ?? Self.extractFrappeError(json)
                 ?? "Nesprávny email alebo heslo"
+            AppLog.error("AUTH-LOGIN-FAIL", ["email": email, "status": http.statusCode,
+                                             "dovod": serverMsg])
             throw AuthError.server(serverMsg)
         }
 
@@ -97,18 +111,22 @@ final class AuthManager: ObservableObject {
               let resolvedEmail = message["email"] as? String,
               let role = message["role"] as? String
         else {
+            AppLog.error("AUTH-LOGIN-FAIL", ["email": email, "status": http.statusCode,
+                                             "dovod": "odpoveď bez tokenu alebo roly"])
             throw AuthError.server("Prihlásenie zlyhalo")
         }
 
         let fullName = (message["full_name"] as? String) ?? resolvedEmail
         let user = AuthUser(email: resolvedEmail, role: role, fullName: fullName)
 
+        AppLog.ok("AUTH-LOGIN", ["email": resolvedEmail, "rola": role])
         persist(token: token, user: user)
     }
 
     // MARK: - Sign out
 
     func signOut() {
+        AppLog.info("AUTH-LOGOUT", ["email": currentUser?.email])
         Keychain.delete(key: keychainTokenKey)
         UserDefaults.standard.removeObject(forKey: userDefaultsUserKey)
         token = nil
@@ -171,7 +189,10 @@ enum Keychain {
         var attributes = query
         attributes[kSecValueData as String] = data
         attributes[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(attributes as CFDictionary, nil)
+        let status = SecItemAdd(attributes as CFDictionary, nil)
+        if status != errSecSuccess {
+            AppLog.error("KEYCHAIN-FAIL", ["kluc": key, "status": status])
+        }
     }
 
     static func read(key: String) -> String? {

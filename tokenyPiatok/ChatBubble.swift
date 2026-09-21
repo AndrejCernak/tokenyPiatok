@@ -38,6 +38,9 @@ struct ChatBubble: View {
     var onReact: ((String) -> Void)? = nil // ✅ NEW: Reaction callback
     var onLongPress: (() -> Void)? = nil // ✅ NEW: Long press callback for reaction overlay
     var isReactionOverlayActive: Bool = false // ✅ NEW: Is this message selected for reactions?
+    /// Meno odosielateľa — zobrazí sa nad bublinou v skupinovom chate,
+    /// aby bolo vidno, kto píše (pri 1:1 chate je nil).
+    var senderName: String? = nil
     
     @State private var resolvedImageURL: URL? = nil
     @State private var isSavingImage = false
@@ -69,6 +72,20 @@ struct ChatBubble: View {
     }
 
     var body: some View {
+        VStack(alignment: message.isMine ? .trailing : .leading, spacing: 2) {
+            if let senderName, !message.isMine, !senderName.isEmpty {
+                Text(senderName)
+                    .font(.caption2)
+                    .fontWeight(.semibold)
+                    .foregroundColor(.secondary)
+                    .padding(.leading, 14)
+            }
+            bubbleRow
+        }
+        .frame(maxWidth: .infinity, alignment: message.isMine ? .trailing : .leading)
+    }
+
+    private var bubbleRow: some View {
         HStack(alignment: .bottom, spacing: 0) {
             if message.isMine { Spacer(minLength: 40) }
             

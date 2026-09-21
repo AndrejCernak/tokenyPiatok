@@ -38,7 +38,7 @@ final class BalanceViewModel: ObservableObject {
 
         do {
             let encodedUserId = userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId
-            guard let url = URL(string: "https://bcservices.f.frappe.cloud/api/method/bcservices.api.user.balance?userId=\(encodedUserId)") else {
+            guard let url = URL(string: "\(AppConfig.apiBase).user.balance?userId=\(encodedUserId)") else {
                 errorMessage = "❌ Invalid URL"
                 return
             }
@@ -50,8 +50,6 @@ final class BalanceViewModel: ObservableObject {
 
             let (data, _) = try await URLSession.shared.data(for: req)
 
-            print("🔵 RAW BALANCE:", String(data: data, encoding: .utf8) ?? "nil")
-
             let decoded = try JSONDecoder().decode(RootBalanceResponse.self, from: data)
 
             self.totalMinutes = decoded.message.totalMinutes
@@ -60,7 +58,8 @@ final class BalanceViewModel: ObservableObject {
 
 
         } catch {
-            errorMessage = "❌ Balance fetch failed: \(error.localizedDescription)"
+            AppLog.error("NET-ZOSTATOK", ["chyba": error.localizedDescription])
+            errorMessage = "Zostatok sa nepodarilo načítať."
         }
     }
 }
